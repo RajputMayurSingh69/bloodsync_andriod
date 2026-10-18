@@ -100,6 +100,11 @@ fun AppointmentScreen(
 
     // Booking state
     var selectedBloodBank by remember { mutableStateOf<BloodBank?>(bloodBanks.firstOrNull()) }
+    LaunchedEffect(bloodBanks) {
+        if (selectedBloodBank == null && bloodBanks.isNotEmpty()) {
+            selectedBloodBank = bloodBanks.firstOrNull()
+        }
+    }
     var selectedDate by remember(isUnder3MonthCooldown) {
         mutableStateOf(
             if (isUnder3MonthCooldown) nextEligibleDateStr

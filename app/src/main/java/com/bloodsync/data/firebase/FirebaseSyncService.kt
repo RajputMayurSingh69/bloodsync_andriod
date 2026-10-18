@@ -304,6 +304,34 @@ class FirebaseSyncService(private val context: Context) {
     }
 
     /**
+     * Save or sync Blood Bank instance to Cloud Firestore.
+     */
+    fun saveBloodBank(bloodBank: BloodBank) {
+        val db = firestore ?: return
+        try {
+            val map = hashMapOf(
+                "id" to bloodBank.id,
+                "name" to bloodBank.name,
+                "address" to bloodBank.address,
+                "distanceKm" to bloodBank.distanceKm,
+                "openHours" to bloodBank.openHours,
+                "phone" to bloodBank.phone,
+                "bloodStockStatus" to bloodBank.bloodStockStatus
+            )
+            db.collection("blood_banks").document(bloodBank.id)
+                .set(map, SetOptions.merge())
+                .addOnSuccessListener {
+                    Log.d(tag, "Blood bank ${bloodBank.name} synced to Firestore")
+                }
+                .addOnFailureListener { e ->
+                    Log.w(tag, "Failed to sync blood bank ${bloodBank.name}", e)
+                }
+        } catch (e: Exception) {
+            Log.e(tag, "Error saving blood bank", e)
+        }
+    }
+
+    /**
      * Listen for real-time Blood Banks from Firebase server.
      */
     fun listenToBloodBanks(onUpdate: (List<BloodBank>) -> Unit) {

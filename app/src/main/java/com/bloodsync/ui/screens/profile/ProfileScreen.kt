@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bloodsync.data.repository.BloodSyncRepository
@@ -160,31 +161,41 @@ fun ProfileScreen(
 
                         Spacer(modifier = Modifier.height(14.dp))
 
+                        // Blood Bank Name - 100% Mathematically Centered
+                        Text(
+                            text = profile.name.ifBlank { "Registered Blood Bank" },
+                            fontSize = 22.sp,
+                            lineHeight = 28.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = appColors.textPrimary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = profile.name.ifBlank { "Registered Blood Bank" },
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = appColors.textPrimary
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = "Verified Bank",
                                 tint = StatusEligibleGreen,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "${profile.city.ifBlank { "City" }} • Certified Facility",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = appColors.textSecondary,
+                                textAlign = TextAlign.Center
                             )
                         }
-
-                        Text(
-                            text = "${profile.city.ifBlank { "City" }} • Certified Facility",
-                            fontSize = 13.sp,
-                            color = appColors.textSecondary,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
                     } else {
                         // Donor Blood Group Avatar Squircle
                         Surface(
@@ -207,31 +218,41 @@ fun ProfileScreen(
 
                         Spacer(modifier = Modifier.height(14.dp))
 
+                        // Donor Name - 100% Mathematically Centered
+                        Text(
+                            text = profile.name.ifBlank { "Voluntary Donor" },
+                            fontSize = 22.sp,
+                            lineHeight = 28.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = appColors.textPrimary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = profile.name.ifBlank { "Voluntary Donor" },
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = appColors.textPrimary
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = "Verified Donor",
                                 tint = StatusEligibleGreen,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "${profile.city.ifBlank { "Nearby City" }} • Active Lifesaver",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = appColors.textSecondary,
+                                textAlign = TextAlign.Center
                             )
                         }
-
-                        Text(
-                            text = "${profile.city.ifBlank { "Nearby City" }} • Active Lifesaver",
-                            fontSize = 13.sp,
-                            color = appColors.textSecondary,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
 
                         Spacer(modifier = Modifier.height(10.dp))
 
