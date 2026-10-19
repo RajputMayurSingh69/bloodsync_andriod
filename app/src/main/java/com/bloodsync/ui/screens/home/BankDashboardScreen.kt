@@ -201,7 +201,7 @@ fun BankDashboardScreen(
                         // Facility Name
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = userProfile.name.ifBlank { "City Lifeline Central Blood Bank" },
+                                text = userProfile.name.ifBlank { "Central Regional Blood Bank" },
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = appColors.textPrimary
@@ -211,73 +211,6 @@ fun BankDashboardScreen(
                                 fontSize = 12.sp,
                                 color = appColors.textSecondary
                             )
-                        }
-
-                        // 2 DUMMY BLOOD BANK CENTERS SWITCHER IN PORTAL
-                        val registeredBanks = repository.bloodBanks
-                        if (registeredBanks.isNotEmpty()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = "AFFILIATED BLOOD BANK CENTERS (${registeredBanks.size})",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = appColors.textMuted,
-                                    letterSpacing = 0.5.sp
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    registeredBanks.take(2).forEach { bank ->
-                                        val isCurrent = userProfile.name.equals(bank.name, ignoreCase = true)
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = if (isCurrent) BloodRedPrimary else appColors.surfaceVariant,
-                                            border = BorderStroke(1.dp, if (isCurrent) BloodRedPrimary else appColors.border),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clickable {
-                                                    val bankEmail = if (bank.name.contains("Red Cross", ignoreCase = true)) {
-                                                        "redcross.regional@gmail.com"
-                                                    } else {
-                                                        "citylifeline.bank@gmail.com"
-                                                    }
-                                                    repository.loginBloodBankInstitution(
-                                                        email = bankEmail,
-                                                        bankName = bank.name
-                                                    )
-                                                }
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = if (isCurrent) Icons.Default.CheckCircle else Icons.Default.LocalHospital,
-                                                    contentDescription = null,
-                                                    tint = if (isCurrent) Color.White else BloodRedPrimary,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Column {
-                                                    Text(
-                                                        text = if (bank.name.contains("Red Cross", ignoreCase = true)) "Red Cross Center" else "City Lifeline Bank",
-                                                        fontSize = 11.sp,
-                                                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                                                        color = if (isCurrent) Color.White else appColors.textPrimary,
-                                                        maxLines = 1
-                                                    )
-                                                    Text(
-                                                        text = if (isCurrent) "Active Center" else "Tap to Switch",
-                                                        fontSize = 9.sp,
-                                                        color = if (isCurrent) Color.White.copy(alpha = 0.85f) else appColors.textSecondary
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
                         }
 
                         // DEDICATED PROMINENT LICENSE NUMBER BOX

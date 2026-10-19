@@ -230,23 +230,29 @@ fun AppointmentScreen(
                 // Booking Form
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 90.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 80.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // 3-Month Donation Gap Cooldown Status Card
                     item {
-                        BloodSyncCard(
+                        Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            backgroundColor = if (isUnder3MonthCooldown) StatusWarningAmberLight else appColors.greenLight,
-                            borderColor = if (isUnder3MonthCooldown) StatusWarningAmber.copy(alpha = 0.4f) else StatusEligibleGreen.copy(alpha = 0.4f)
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (isUnder3MonthCooldown) StatusWarningAmberLight else appColors.greenLight,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isUnder3MonthCooldown) StatusWarningAmber.copy(alpha = 0.4f) else StatusEligibleGreen.copy(alpha = 0.4f)
+                            )
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(44.dp)
+                                        .size(38.dp)
                                         .background(
                                             if (isUnder3MonthCooldown) StatusWarningAmber else StatusEligibleGreen,
                                             CircleShape
@@ -257,15 +263,15 @@ fun AppointmentScreen(
                                         imageVector = if (isUnder3MonthCooldown) Icons.Rounded.HourglassEmpty else Icons.Rounded.Check,
                                         contentDescription = null,
                                         tint = Color.White,
-                                        modifier = Modifier.size(22.dp)
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(14.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = if (isUnder3MonthCooldown) "WHO 90-Day Gap Active" else "Eligible to Book Today",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
+                                        fontSize = 13.sp,
                                         color = if (isUnder3MonthCooldown) StatusWarningAmber else StatusEligibleGreen
                                     )
                                     Text(
@@ -273,262 +279,226 @@ fun AppointmentScreen(
                                             "Earliest allowed slot is on or after $nextEligibleDateStr (${eligibilityResult.daysRemaining} days remaining)."
                                         else
                                             "You have satisfied the 3-month interval rule and can donate whole blood.",
-                                        fontSize = 12.sp,
+                                        fontSize = 11.sp,
                                         color = appColors.textSecondary,
-                                        lineHeight = 16.sp
+                                        lineHeight = 15.sp
                                     )
                                 }
                             }
                         }
                     }
 
-                    // Step 1: Center / Blood Bank Picker
+                    // Step 1: Date Strip
                     item {
-                        SectionHeader(
-                            title = "1. Select Blood Center",
-                            subtitle = "Authorized donation clinics nearby"
-                        )
-                    }
-
-                    items(bloodBanks, key = { it.id }) { bank ->
-                        val isSelected = bank.id == selectedBloodBank?.id
-                        BloodSyncCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { selectedBloodBank = bank },
-                            backgroundColor = if (isSelected) appColors.redLight else appColors.cardBackground,
-                            borderColor = if (isSelected) BloodRedPrimary else appColors.border,
-                            elevation = if (isSelected) 3.dp else 1.dp
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(46.dp)
-                                            .background(
-                                                if (isSelected) BloodRedPrimary else appColors.surfaceVariant,
-                                                RoundedCornerShape(14.dp)
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.LocalHospital,
-                                            contentDescription = null,
-                                            tint = if (isSelected) Color.White else BloodRedPrimary,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(12.dp))
-                                    Column {
-                                        Text(
-                                            text = bank.name,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 14.sp,
-                                            color = appColors.textPrimary
-                                        )
-                                        Text(
-                                            text = "${bank.address} • ${bank.distanceKm} km",
-                                            fontSize = 12.sp,
-                                            color = appColors.textSecondary
-                                        )
-                                        Text(
-                                            text = "${bank.openHours} • ${bank.bloodStockStatus}",
-                                            fontSize = 11.sp,
-                                            color = StatusEligibleGreen,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
+                                    Text(
+                                        text = "1. Select Date",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = appColors.textPrimary
+                                    )
+                                    Text(
+                                        text = "• $selectedDate",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (isDateAllowedBy3MonthRule) BloodRedPrimary else StatusWarningAmber
+                                    )
                                 }
-
-                                RadioButton(
-                                    selected = isSelected,
-                                    onClick = { selectedBloodBank = bank },
-                                    colors = RadioButtonDefaults.colors(selectedColor = BloodRedPrimary)
-                                )
-                            }
-                        }
-                    }
-
-                    // Step 2: 10-Day Date Strip
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            SectionHeader(
-                                title = "2. Select Date",
-                                subtitle = "Pick from upcoming 10 days"
-                            )
-
-                            TextButton(
-                                onClick = {
-                                    val calendar = Calendar.getInstance()
-                                    val minAllowedMillis = if (isUnder3MonthCooldown)
-                                        maxOf(System.currentTimeMillis(), nextEligibleDateMillis)
-                                    else
-                                        System.currentTimeMillis()
-
-                                    calendar.timeInMillis = minAllowedMillis
-
-                                    DatePickerDialog(
-                                        context,
-                                        { _, year, month, dayOfMonth ->
-                                            val cal = Calendar.getInstance().apply {
-                                                set(year, month, dayOfMonth)
-                                            }
-                                            selectedDate = SimpleDateFormat("MMM dd, yyyy", Locale.US).format(cal.time)
-                                        },
-                                        calendar.get(Calendar.YEAR),
-                                        calendar.get(Calendar.MONTH),
-                                        calendar.get(Calendar.DAY_OF_MONTH)
-                                    ).apply {
-                                        datePicker.minDate = minAllowedMillis
-                                    }.show()
-                                }
-                            ) {
-                                Icon(Icons.Rounded.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp), tint = BloodRedPrimary)
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Calendar", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = BloodRedPrimary)
-                            }
-                        }
-
-                        // Selected Date Indicator
-                        StatusPillBadge(
-                            text = "Chosen Date: $selectedDate",
-                            backgroundColor = if (isDateAllowedBy3MonthRule) appColors.redLight else StatusWarningAmberLight,
-                            contentColor = if (isDateAllowedBy3MonthRule) BloodRedPrimary else StatusWarningAmber,
-                            showBeacon = true
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Horizontal Date Pills Strip
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(dynamicDates) { dateOption ->
-                                val isSelected = selectedDate == dateOption.fullFormattedDate
-                                val isOptionAllowed = healthRecord.isAppointmentDateAllowed(dateOption.fullFormattedDate)
 
                                 Surface(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .clickable(enabled = isOptionAllowed) {
-                                            selectedDate = dateOption.fullFormattedDate
-                                        }
-                                        .border(
-                                            width = if (isSelected) 1.5.dp else 1.dp,
-                                            color = when {
-                                                isSelected -> BloodRedPrimary
-                                                !isOptionAllowed -> appColors.border
-                                                else -> appColors.border
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = appColors.surfaceVariant,
+                                    border = BorderStroke(0.5.dp, appColors.border),
+                                    modifier = Modifier.clickable {
+                                        val calendar = Calendar.getInstance()
+                                        val minAllowedMillis = if (isUnder3MonthCooldown)
+                                            maxOf(System.currentTimeMillis(), nextEligibleDateMillis)
+                                        else
+                                            System.currentTimeMillis()
+
+                                        calendar.timeInMillis = minAllowedMillis
+
+                                        DatePickerDialog(
+                                            context,
+                                            { _, year, month, dayOfMonth ->
+                                                val cal = Calendar.getInstance().apply {
+                                                    set(year, month, dayOfMonth)
+                                                }
+                                                selectedDate = SimpleDateFormat("MMM dd, yyyy", Locale.US).format(cal.time)
                                             },
-                                            shape = RoundedCornerShape(16.dp)
-                                        ),
-                                    color = when {
-                                        isSelected -> appColors.redLight
-                                        !isOptionAllowed -> appColors.surfaceVariant.copy(alpha = 0.5f)
-                                        else -> appColors.cardBackground
-                                    },
-                                    shadowElevation = if (isSelected) 2.dp else 0.dp
+                                            calendar.get(Calendar.YEAR),
+                                            calendar.get(Calendar.MONTH),
+                                            calendar.get(Calendar.DAY_OF_MONTH)
+                                        ).apply {
+                                            datePicker.minDate = minAllowedMillis
+                                        }.show()
+                                    }
                                 ) {
-                                    Column(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
+                                        Icon(
+                                            Icons.Rounded.CalendarMonth,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(13.dp),
+                                            tint = BloodRedPrimary
+                                        )
                                         Text(
-                                            text = dateOption.dayLabel,
+                                            "Calendar",
                                             fontSize = 11.sp,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            color = when {
-                                                isSelected -> BloodRedPrimary
-                                                !isOptionAllowed -> appColors.textMuted
-                                                else -> appColors.textSecondary
-                                            }
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = dateOption.subLabel,
-                                            fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = when {
-                                                isSelected -> BloodRedPrimary
-                                                !isOptionAllowed -> appColors.textMuted
-                                                else -> appColors.textPrimary
-                                            }
+                                            color = BloodRedPrimary
                                         )
+                                    }
+                                }
+                            }
+
+                            // Horizontal Date Pills Strip
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(dynamicDates) { dateOption ->
+                                    val isSelected = selectedDate == dateOption.fullFormattedDate
+                                    val isOptionAllowed = healthRecord.isAppointmentDateAllowed(dateOption.fullFormattedDate)
+
+                                    Surface(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .clickable(enabled = isOptionAllowed) {
+                                                selectedDate = dateOption.fullFormattedDate
+                                            }
+                                            .border(
+                                                width = if (isSelected) 1.5.dp else 1.dp,
+                                                color = when {
+                                                    isSelected -> BloodRedPrimary
+                                                    !isOptionAllowed -> appColors.border
+                                                    else -> appColors.border
+                                                },
+                                                shape = RoundedCornerShape(14.dp)
+                                            ),
+                                        color = when {
+                                            isSelected -> appColors.redLight
+                                            !isOptionAllowed -> appColors.surfaceVariant.copy(alpha = 0.5f)
+                                            else -> appColors.cardBackground
+                                        },
+                                        shadowElevation = if (isSelected) 2.dp else 0.dp
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
+                                            Text(
+                                                text = dateOption.dayLabel,
+                                                fontSize = 11.sp,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                color = when {
+                                                    isSelected -> BloodRedPrimary
+                                                    !isOptionAllowed -> appColors.textMuted
+                                                    else -> appColors.textSecondary
+                                                }
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = dateOption.subLabel,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = when {
+                                                    isSelected -> BloodRedPrimary
+                                                    !isOptionAllowed -> appColors.textMuted
+                                                    else -> appColors.textPrimary
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
 
-                    // Step 3: Time Slot Picker (Pill Chips)
+                    // Step 2: Time Slot Picker (Pill Chips)
                     item {
-                        SectionHeader(
-                            title = "3. Preferred Time Slot",
-                            subtitle = "Available clinical appointment slots"
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        val slots = listOf("10:30 AM", "12:00 PM", "02:30 PM", "04:00 PM")
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            slots.forEach { slot ->
-                                val isSelected = selectedTimeSlot == slot
-                                BloodSyncChip(
-                                    text = slot,
-                                    selected = isSelected,
-                                    onClick = { selectedTimeSlot = slot },
-                                    modifier = Modifier.weight(1f)
-                                )
+                            Text(
+                                text = "2. Preferred Time Slot",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = appColors.textPrimary
+                            )
+
+                            val slots = listOf("10:30 AM", "12:00 PM", "02:30 PM", "04:00 PM")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                slots.forEach { slot ->
+                                    val isSelected = selectedTimeSlot == slot
+                                    BloodSyncChip(
+                                        text = slot,
+                                        selected = isSelected,
+                                        onClick = { selectedTimeSlot = slot },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                             }
                         }
                     }
 
-                    // Step 4: Donation Type (Pill Chips)
+                    // Step 3: Donation Type (Pill Chips)
                     item {
-                        SectionHeader(
-                            title = "4. Donation Type",
-                            subtitle = "Select procedure"
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        val types = listOf(
-                            "Whole Blood 450ml",
-                            "Platelets",
-                            "Plasma"
-                        )
-
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            types.forEach { type ->
-                                val isSelected = selectedDonationType.startsWith(type.take(5))
-                                BloodSyncChip(
-                                    text = type,
-                                    selected = isSelected,
-                                    onClick = { selectedDonationType = type },
-                                    modifier = Modifier.weight(1f)
-                                )
+                            Text(
+                                text = "3. Donation Type",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = appColors.textPrimary
+                            )
+
+                            val types = listOf(
+                                "Whole Blood 450ml",
+                                "Platelets",
+                                "Plasma"
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                types.forEach { type ->
+                                    val isSelected = selectedDonationType.startsWith(type.take(5))
+                                    BloodSyncChip(
+                                        text = type,
+                                        selected = isSelected,
+                                        onClick = { selectedDonationType = type },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                             }
                         }
                     }
 
                     // Confirm Booking Pill Button
                     item {
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
                         BloodSyncButton(
                             text = if (isDateAllowedBy3MonthRule) "Confirm Appointment Slot" else "Date Cooldown Required",
                             onClick = {
@@ -540,19 +510,26 @@ fun AppointmentScreen(
                                     ).show()
                                     return@BloodSyncButton
                                 }
-                                selectedBloodBank?.let { bank ->
-                                    val apt = repository.bookAppointment(
-                                        bloodBank = bank,
-                                        date = selectedDate,
-                                        timeSlot = selectedTimeSlot,
-                                        donationType = selectedDonationType
-                                    )
-                                    confirmedAppointment = apt
-                                }
+                                val bank = selectedBloodBank ?: bloodBanks.firstOrNull() ?: BloodBank(
+                                    id = "bb_central",
+                                    name = "Central Blood Bank",
+                                    address = "District Hospital Campus",
+                                    distanceKm = 1.5,
+                                    openHours = "24/7 Operations",
+                                    phone = "+91 98250 12345",
+                                    bloodStockStatus = "Adequate Stock: All Types"
+                                )
+                                val apt = repository.bookAppointment(
+                                    bloodBank = bank,
+                                    date = selectedDate,
+                                    timeSlot = selectedTimeSlot,
+                                    donationType = selectedDonationType
+                                )
+                                confirmedAppointment = apt
                             },
-                            enabled = selectedBloodBank != null && isDateAllowedBy3MonthRule,
+                            enabled = isDateAllowedBy3MonthRule,
                             icon = Icons.Rounded.CheckCircle,
-                            height = 54.dp,
+                            height = 50.dp,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

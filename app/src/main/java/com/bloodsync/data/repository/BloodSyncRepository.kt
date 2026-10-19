@@ -85,30 +85,6 @@ class BloodSyncRepository(private val context: Context) {
     private val _appointments = mutableStateListOf<Appointment>()
     val appointments: List<Appointment> get() = _appointments.toList()
 
-    companion object {
-        val DEFAULT_DUMMY_BLOOD_BANKS = listOf(
-            BloodBank(
-                id = "bb_city_lifeline",
-                name = "City Lifeline Central Blood Bank",
-                address = "Civil Hospital Enclave, Jubilee Ground, Bhuj (Lic: BB-GJ-2024-8841)",
-                distanceKm = 1.8,
-                openHours = "24/7 Operations",
-                phone = "+91 98250 12345",
-                bloodStockStatus = "Adequate Stock: All Types",
-                availableDates = listOf("Today", "Tomorrow", "In 2 Days", "In 3 Days")
-            ),
-            BloodBank(
-                id = "bb_red_cross_regional",
-                name = "Red Cross Regional Blood Center",
-                address = "Opposite GK General Hospital, Station Road, Bhuj (Lic: BB-GJ-2023-4519)",
-                distanceKm = 3.5,
-                openHours = "8:00 AM - 10:00 PM",
-                phone = "+91 98980 56789",
-                bloodStockStatus = "Critical Need: O+, B-",
-                availableDates = listOf("Today", "Tomorrow", "In 2 Days", "In 3 Days")
-            )
-        )
-    }
 
     private val _bloodBanks = mutableStateListOf<BloodBank>()
     val bloodBanks: List<BloodBank> get() = _bloodBanks.toList()
@@ -191,34 +167,14 @@ class BloodSyncRepository(private val context: Context) {
             saveNotificationsToPrefs()
         }
 
-        // Seed 2 official dummy blood banks with distinct names in Bhuj
-        val needsBhujMigration = _bloodBanks.size < 2 || _bloodBanks.any {
-            it.address.contains("Gandhinagar", ignoreCase = true) ||
-            it.address.contains("Ahmedabad", ignoreCase = true)
+        // Purge any dummy blood banks completely from memory and storage
+        val hadDummyBanks = _bloodBanks.removeAll {
+            it.id == "bb_city_lifeline" || it.id == "bb_red_cross_regional" ||
+            it.name.contains("City Lifeline", ignoreCase = true) ||
+            it.name.contains("Red Cross Regional", ignoreCase = true)
         }
-        if (needsBhujMigration) {
-            _bloodBanks.clear()
-            _bloodBanks.addAll(DEFAULT_DUMMY_BLOOD_BANKS)
+        if (hadDummyBanks) {
             saveBloodBanksToPrefs()
-            DEFAULT_DUMMY_BLOOD_BANKS.forEach { bank ->
-                firebaseService.saveBloodBank(bank)
-            }
-        }
-
-        // Migrate current blood bank profile from Gandhinagar/Ahmedabad to Bhuj if needed
-        if (_userProfile.value.role == "blood_bank" &&
-            (_userProfile.value.city.equals("Gandhinagar", ignoreCase = true) ||
-             _userProfile.value.city.equals("Ahmedabad", ignoreCase = true) ||
-             _userProfile.value.address.contains("Gandhinagar", ignoreCase = true) ||
-             _userProfile.value.address.contains("Ahmedabad", ignoreCase = true))) {
-            val matchingBank = DEFAULT_DUMMY_BLOOD_BANKS.find { it.name.equals(_userProfile.value.name, ignoreCase = true) }
-                ?: DEFAULT_DUMMY_BLOOD_BANKS[0]
-            _userProfile.value = _userProfile.value.copy(
-                city = "Bhuj",
-                address = matchingBank.address
-            )
-            saveProfileToPrefs()
-            firebaseService.saveUserProfile(_userProfile.value)
         }
     }
 
@@ -1002,21 +958,19 @@ class BloodSyncRepository(private val context: Context) {
         email: String,
         bankName: String? = null
     ) {
-        val existing = _bloodBanks.firstOrNull { it.name.equals(bankName, ignoreCase = true) }
-            ?: _bloodBanks.firstOrNull { it.phone.contains(email, ignoreCase = true) }
-            ?: _bloodBanks.firstOrNull() ?: DEFAULT_DUMMY_BLOOD_BANKS[0]
-        val name = bankName ?: existing.name
-        val existingLic = extractLicenseFromAddress(existing.address)
-            ?: _userProfile.value.licenseNumber.takeIf { it.isNotBlank() }
+        val existing = _bloodBanks.firstOrNull { it.phone.contains(email, ignoreCase = true) }
+            ?: _bloodBanks.firstOrNull()
+        val name = bankName ?: existing?.name ?: _userProfile.value.name.takeIf { it.isNotBlank() } ?: "Blood Bank Workspace"
+        val existingLic = _userProfile.value.licenseNumber.takeIf { it.isNotBlank() }
             ?: getEffectiveLicenseNumber()
         val profile = _userProfile.value.copy(
-            id = existing.id.ifBlank { "bb_" + UUID.randomUUID().toString().take(8) },
+            id = existing?.id ?: _userProfile.value.id.takeIf { it.isNotBlank() } ?: ("bb_" + UUID.randomUUID().toString().take(8)),
             name = name,
             email = email,
-            phone = existing.phone.ifBlank { _userProfile.value.phone.ifBlank { "+91 98250 12345" } },
+            phone = existing?.phone ?: _userProfile.value.phone.ifBlank { "+91 98250 12345" },
             bloodGroup = "All Types (Blood Bank)",
-            city = "Bhuj",
-            address = existing.address,
+            city = _userProfile.value.city.takeIf { it.isNotBlank() && it != "National Network" } ?: "Registered Institution",
+            address = existing?.address ?: _userProfile.value.address,
             isAvailableDonor = false,
             role = "blood_bank",
             licenseNumber = existingLic
@@ -1056,19 +1010,6 @@ class BloodSyncRepository(private val context: Context) {
                     return
                 }
 
-                // Instant demo dummy blood bank sign-in support
-                if (cleanEmail.equals("citylifeline.bank@gmail.com", ignoreCase = true) ||
-                    cleanEmail.equals("redcross.regional@gmail.com", ignoreCase = true)) {
-                    val bankName = if (cleanEmail.contains("redcross", ignoreCase = true)) {
-                        "Red Cross Regional Blood Center"
-                    } else {
-                        "City Lifeline Central Blood Bank"
-                    }
-                    loginBloodBankInstitution(email = cleanEmail, bankName = bankName)
-                    onSuccess()
-                    return
-                }
-
                 auth.signInWithEmailAndPassword(cleanEmail, cleanPass)
                     .addOnSuccessListener { authResult ->
                         val user = authResult.user
@@ -1093,17 +1034,6 @@ class BloodSyncRepository(private val context: Context) {
                         onSuccess()
                     }
                     .addOnFailureListener { e ->
-                        if (cleanEmail.contains("citylifeline", ignoreCase = true) ||
-                            cleanEmail.contains("redcross", ignoreCase = true)) {
-                            val bankName = if (cleanEmail.contains("redcross", ignoreCase = true)) {
-                                "Red Cross Regional Blood Center"
-                            } else {
-                                "City Lifeline Central Blood Bank"
-                            }
-                            loginBloodBankInstitution(email = cleanEmail, bankName = bankName)
-                            onSuccess()
-                            return@addOnFailureListener
-                        }
                         val userFriendlyError = when (e) {
                             is com.google.firebase.auth.FirebaseAuthInvalidUserException -> "Account not found or deleted. Please register."
                             is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException -> "Incorrect password."
@@ -1705,10 +1635,18 @@ class BloodSyncRepository(private val context: Context) {
                 _bloodBanks.clear()
                 for (i in 0 until array.length()) {
                     val obj = array.getJSONObject(i)
+                    val id = obj.getString("id")
+                    val name = obj.getString("name")
+                    if (id == "bb_city_lifeline" || id == "bb_red_cross_regional" ||
+                        name.contains("City Lifeline", ignoreCase = true) ||
+                        name.contains("Red Cross Regional", ignoreCase = true)
+                    ) {
+                        continue
+                    }
                     _bloodBanks.add(
                         BloodBank(
-                            id = obj.getString("id"),
-                            name = obj.getString("name"),
+                            id = id,
+                            name = name,
                             address = obj.getString("address"),
                             distanceKm = obj.optDouble("distanceKm", 0.0),
                             openHours = obj.optString("openHours", "24/7 Operations"),
@@ -1717,15 +1655,6 @@ class BloodSyncRepository(private val context: Context) {
                         )
                     )
                 }
-            }
-            val hasOldCities = _bloodBanks.any {
-                it.address.contains("Gandhinagar", ignoreCase = true) ||
-                it.address.contains("Ahmedabad", ignoreCase = true)
-            }
-            if (_bloodBanks.size < 2 || hasOldCities) {
-                _bloodBanks.clear()
-                _bloodBanks.addAll(DEFAULT_DUMMY_BLOOD_BANKS)
-                saveBloodBanksToPrefs()
             }
 
             initializeDefaultStockIfEmpty()
