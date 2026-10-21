@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -87,6 +88,10 @@ fun AppointmentScreen(
     val userProfile by repository.userProfile
     val isBank = userProfile?.role == "blood_bank"
 
+    LaunchedEffect(Unit) {
+        repository.attachCloudListeners()
+    }
+
     // 3-Month Donation Gap Rule Calculations
     val eligibilityResult = remember(healthRecord) { healthRecord.calculateEligibility() }
     val nextEligibleDateMillis = remember(healthRecord) { healthRecord.getNextEligibleDateMillis() }
@@ -123,14 +128,24 @@ fun AppointmentScreen(
     var confirmedAppointment by remember { mutableStateOf<Appointment?>(null) }
     var rescheduleTargetAppointment by remember { mutableStateOf<Appointment?>(null) }
 
-    val upcomingAppointments = appointments.filter { it.status == AppointmentStatus.UPCOMING }
-    val pastAppointments = appointments.filter { it.status != AppointmentStatus.UPCOMING }
+    val registeredAt = userProfile?.registeredAt ?: 0L
+    val filteredAppointments = remember(appointments, registeredAt) {
+        appointments.filter { apt ->
+            if (registeredAt > 0L) {
+                if (apt.createdAtMillis in 1 until registeredAt) return@filter false
+                if (apt.createdAtMillis == 0L) return@filter false
+            }
+            true
+        }
+    }
+    val upcomingAppointments = filteredAppointments.filter { it.status == AppointmentStatus.UPCOMING }
+    val pastAppointments = filteredAppointments.filter { it.status != AppointmentStatus.UPCOMING }
 
     Scaffold(
         topBar = {
             BloodSyncTopBar(
                 title = "Appointments",
-                subtitle = "Schedule & Manage Donations",
+                subtitle = if (isBank) "Donor Donation Bookings" else "Schedule & Manage Donations",
                 showBackButton = true,
                 onBackClick = onBackClick,
                 unreadCount = unreadNotifs,
@@ -543,16 +558,16 @@ fun AppointmentScreen(
                 ) {
                     item {
                         SectionHeader(
-                            title = "Upcoming Appointments",
-                            subtitle = "Your scheduled blood donation visits"
+                            title = if (isBank) "Incoming Donor Bookings (${upcomingAppointments.size})" else "Upcoming Appointments",
+                            subtitle = if (isBank) "Voluntary donors scheduled to visit this blood center" else "Your scheduled blood donation visits"
                         )
                     }
 
                     if (upcomingAppointments.isEmpty()) {
                         item {
                             EmptyState(
-                                title = "No Upcoming Appointments",
-                                message = if (isBank) "There are no upcoming appointments scheduled at your blood bank facility." else "You have no upcoming donation bookings. Book a slot today to save lives.",
+                                title = if (isBank) "No Incoming Bookings" else "No Upcoming Appointments",
+                                message = if (isBank) "There are no incoming appointments scheduled at your blood bank facility yet." else "You have no upcoming donation bookings. Book a slot today to save lives.",
                                 icon = Icons.Rounded.EventAvailable,
                                 actionText = if (isBank) null else "Book Donation Slot",
                                 onActionClick = { if (!isBank) isBookingTab = true }
@@ -563,6 +578,8 @@ fun AppointmentScreen(
                             AppointmentItemCard(
                                 appointment = apt,
                                 isUpcoming = true,
+                                isBank = isBank,
+                                onCompleteClick = { repository.completeAppointment(apt.id) },
                                 onRescheduleClick = { rescheduleTargetAppointment = apt },
                                 onCancelClick = { repository.cancelAppointment(apt.id) }
                             )
@@ -573,8 +590,8 @@ fun AppointmentScreen(
                         item {
                             Spacer(modifier = Modifier.height(8.dp))
                             SectionHeader(
-                                title = "Past & Completed Visits",
-                                subtitle = "Previous donation history"
+                                title = if (isBank) "Completed & Cancelled Visits" else "Past & Completed Visits",
+                                subtitle = if (isBank) "Archive of previous donor sessions" else "Previous donation history"
                             )
                         }
 
@@ -582,6 +599,8 @@ fun AppointmentScreen(
                             AppointmentItemCard(
                                 appointment = apt,
                                 isUpcoming = false,
+                                isBank = isBank,
+                                onCompleteClick = {},
                                 onRescheduleClick = {},
                                 onCancelClick = {}
                             )
@@ -688,8 +707,10 @@ fun AppointmentScreen(
 fun AppointmentItemCard(
     appointment: Appointment,
     isUpcoming: Boolean,
-    onRescheduleClick: () -> Unit,
-    onCancelClick: () -> Unit
+    isBank: Boolean = false,
+    onCompleteClick: () -> Unit = {},
+    onRescheduleClick: () -> Unit = {},
+    onCancelClick: () -> Unit = {}
 ) {
     val appColors = BloodSyncTheme.colors
 
@@ -713,7 +734,7 @@ fun AppointmentItemCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.CalendarToday,
+                        imageVector = if (isBank) Icons.Rounded.Person else Icons.Rounded.CalendarToday,
                         contentDescription = null,
                         tint = if (isUpcoming) BloodRedPrimary else appColors.textMuted,
                         modifier = Modifier.size(20.dp)
@@ -722,13 +743,16 @@ fun AppointmentItemCard(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = appointment.bloodBankName,
+                        text = if (isBank) appointment.donorName.ifBlank { "Voluntary Donor" } else appointment.bloodBankName,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                         color = appColors.textPrimary
                     )
                     Text(
-                        text = "Ref: ${appointment.referenceCode}",
+                        text = if (isBank && appointment.donorBloodGroup.isNotBlank())
+                            "Group: ${appointment.donorBloodGroup} • Ref: ${appointment.referenceCode}"
+                        else
+                            "Ref: ${appointment.referenceCode}",
                         fontSize = 11.sp,
                         color = appColors.textMuted
                     )
@@ -779,24 +803,63 @@ fun AppointmentItemCard(
             }
         }
 
+        if (isBank && appointment.donorPhone.isNotBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(Icons.Default.Phone, contentDescription = null, tint = BloodRedPrimary, modifier = Modifier.size(14.dp))
+                Text(
+                    text = "Donor Contact: ${appointment.donorPhone}",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = appColors.textPrimary
+                )
+            }
+        }
+
         if (isUpcoming) {
             Spacer(modifier = Modifier.height(14.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = onCancelClick) {
-                    Text("Cancel", color = StatusUrgentRed, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            if (isBank) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onCancelClick) {
+                        Text("Cancel Booking", color = StatusUrgentRed, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        onClick = onCompleteClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = StatusEligibleGreen),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.height(40.dp)
+                    ) {
+                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Mark Completed", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                BloodSyncOutlinedButton(
-                    text = "Reschedule",
-                    onClick = onRescheduleClick,
-                    icon = Icons.Rounded.Schedule,
-                    height = 42.dp,
-                    modifier = Modifier.widthIn(max = 140.dp)
-                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onCancelClick) {
+                        Text("Cancel", color = StatusUrgentRed, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    BloodSyncOutlinedButton(
+                        text = "Reschedule",
+                        onClick = onRescheduleClick,
+                        icon = Icons.Rounded.Schedule,
+                        height = 42.dp,
+                        modifier = Modifier.widthIn(max = 140.dp)
+                    )
+                }
             }
         }
     }

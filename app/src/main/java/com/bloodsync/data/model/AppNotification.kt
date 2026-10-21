@@ -16,5 +16,7 @@ data class AppNotification(
     val type: NotificationType,
     val isRead: Boolean = false,
     val targetScreen: String? = null, // "emergency", "appointment", "health", "certificate"
-    val targetId: String? = null
+    val targetId: String? = null,
+    val recipientId: String = "",
+    val createdAtMillis: Long = System.currentTimeMillis()
 )

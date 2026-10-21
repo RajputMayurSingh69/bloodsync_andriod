@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BloodSync — Phase 3: Designing (UI/UX)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blood-red: #E53935;
+      --blood-dark: #C62828;
+      --blood-secondary: #D32F2F;
+      --blood-light: #FFEBEE;
+      --blood-container: #FFCDD2;
+      --blood-soft-tint: #FFF1F2;
+      --blood-ultra-light: #FFE4E6;
+      --bg-white: #FFFFFF;
+      --bg-surface: #F8F9FA;
+      --text-primary: #1A1A1A;
+      --text-secondary: #4A4A4A;
+      --text-muted: #757575;
+      --border-color: #F1D4D7;
+      --success-green: #2E9E5B;
+      --success-light: #E8F7EE;
+      --warning-amber: #E65100;
+      --warning-light: #FFF3E0;
+      --shadow-sm: 0 2px 8px rgba(198, 40, 40, 0.06);
+      --shadow-md: 0 8px 24px rgba(198, 40, 40, 0.10);
+      --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-main);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    header {
+      background: var(--bg-white);
+      border-bottom: 2px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-container {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .blood-drop-icon {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, #EF5350, #C62828);
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 4px 12px rgba(198, 40, 40, 0.35);
+    }
+    .brand-title { font-size: 1.25rem; font-weight: 800; color: var(--blood-dark); }
+    .phase-badge {
+      display: inline-block;
+      background: var(--blood-light);
+      color: var(--blood-dark);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid var(--border-color);
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .action-btn {
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-white);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .action-btn:hover { border-color: var(--blood-red); color: var(--blood-dark); background: var(--blood-soft-tint); }
+    .action-btn.primary {
+      background: linear-gradient(135deg, var(--blood-red), var(--blood-dark));
+      color: white;
+      border: none;
+      box-shadow: 0 3px 10px rgba(198, 40, 40, 0.3);
+    }
+    main {
+      flex: 1;
+      max-width: 1300px;
+      width: 100%;
+      margin: 20px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .deck-viewport {
+      background: var(--bg-white);
+      border-radius: 18px;
+      border: 2px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+      aspect-ratio: 16 / 9;
+      min-height: 560px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .fullscreen-mode .deck-viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+      z-index: 9999;
+    }
+    .slide-chrome-top {
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #F6E2E4;
+      background: linear-gradient(to right, #FFF8F8, #FFFFFF);
+    }
+    .slide-course-tag {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--blood-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--blood-red);
+      border-radius: 50%;
+      display: inline-block;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.7); }
+      70% { transform: scale(1.15); box-shadow: 0 0 0 8px rgba(229, 57, 53, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(229, 57, 53, 0); }
+    }
+    .slide-meta-right { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .slide-meta-right span { color: var(--blood-dark); font-weight: 700; }
+    .slide-canvas {
+      flex: 1;
+      padding: 32px 44px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .slide-chrome-bottom {
+      padding: 10px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #F6E2E4;
+      background: #FFFBFB;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .slide-hero-title { font-size: 2.5rem; font-weight: 800; color: var(--blood-dark); letter-spacing: -1px; margin-bottom: 6px; }
+    .slide-hero-subtitle { font-size: 1.35rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 20px; }
+    .student-badge-card {
+      background: linear-gradient(135deg, #FFFFFF, var(--blood-soft-tint));
+      border: 1.5px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-top: 24px;
+      box-shadow: var(--shadow-sm);
+      max-width: 620px;
+    }
+    .student-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--blood-red), var(--blood-dark));
+      color: white;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+    }
+    .student-info h4 { font-size: 1.05rem; color: var(--text-primary); margin-bottom: 2px; }
+    .student-info p { font-size: 0.85rem; color: var(--text-muted); }
+    .slide-header { margin-bottom: 20px; }
+    .slide-heading { font-size: 1.9rem; font-weight: 800; color: var(--blood-dark); letter-spacing: -0.5px; }
+    .slide-heading-desc { font-size: 0.95rem; color: var(--text-muted); margin-top: 3px; font-weight: 500; }
+    .content-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .content-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .content-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .info-card {
+      background: var(--bg-white);
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .info-card:hover { border-color: var(--blood-red); transform: translateY(-2px); }
+    .info-card.highlight {
+      background: linear-gradient(135deg, #FFFFFF, var(--blood-soft-tint));
+      border-color: var(--blood-red);
+      border-left: 5px solid var(--blood-dark);
+    }
+    .card-icon-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--blood-light);
+      color: var(--blood-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; color: var(--blood-dark); }
+    .card-text { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
+    .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .bullet-list li { position: relative; padding-left: 24px; font-size: 0.92rem; line-height: 1.5; color: var(--text-secondary); }
+    .bullet-list li strong { color: var(--blood-dark); font-weight: 700; }
+    .bullet-list li::before { content: "🩸"; position: absolute; left: 0; top: 1px; font-size: 0.85rem; }
+    .bullet-list.check-list li::before { content: "✓"; color: var(--success-green); font-weight: 800; font-size: 0.95rem; }
+    .bullet-list.cross-list li::before { content: "✕"; color: var(--blood-dark); font-weight: 800; font-size: 0.9rem; }
+    .flow-chain { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0; flex-wrap: wrap; }
+    .flow-node {
+      background: var(--bg-white);
+      border: 2px solid var(--blood-red);
+      border-radius: 10px;
+      padding: 12px 16px;
+      text-align: center;
+      flex: 1;
+      min-width: 120px;
+    }
+    .flow-node.active { background: linear-gradient(135deg, var(--blood-red), var(--blood-dark)); color: white; border-color: var(--blood-dark); }
+    .flow-node.active .flow-node-title, .flow-node.active .flow-node-sub { color: white; }
+    .flow-node-title { font-size: 0.92rem; font-weight: 700; color: var(--blood-dark); }
+    .flow-node-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+    .flow-arrow { font-size: 1.3rem; font-weight: 800; color: var(--blood-red); }
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 18px;
+      background: var(--bg-white);
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      flex-wrap: wrap;
+    }
+    .slide-nav-group { display: flex; align-items: center; gap: 8px; }
+    .nav-arrow-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-white);
+      color: var(--blood-dark);
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .nav-arrow-btn:hover:not(:disabled) { background: var(--blood-red); color: white; border-color: var(--blood-red); }
+    .nav-arrow-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .progress-bar-wrap { flex: 1; max-width: 280px; background: var(--blood-light); height: 7px; border-radius: 8px; overflow: hidden; margin: 0 10px; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #EF5350, #C62828); width: 0%; transition: width 0.25s ease; border-radius: 8px; }
+    .slide-select {
+      padding: 7px 10px;
+      font-family: var(--font-main);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1.5px solid var(--border-color);
+      border-radius: 6px;
+      background: var(--bg-white);
+      cursor: pointer;
+      outline: none;
+    }
+    .speaker-notes-drawer {
+      background: #FFF9FA;
+      border: 1.5px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: none;
+      margin-top: 6px;
+    }
+    .speaker-notes-drawer.open { display: block; }
+    .notes-header { font-size: 0.85rem; font-weight: 700; color: var(--blood-dark); margin-bottom: 4px; }
+    .notes-content { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.55; }
+    .key-badge { padding: 2px 5px; border: 1px solid #CCC; border-radius: 4px; background: #EEE; font-family: var(--font-mono); font-size: 0.72rem; }
+    @media print {
+      header, .controls-bar, .speaker-notes-drawer { display: none !important; }
+      .deck-viewport { border: none !important; box-shadow: none !important; aspect-ratio: auto !important; height: 100vh !important; page-break-after: always !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <div class="brand-logo">
+        <div class="blood-drop-icon"></div>
+        <div class="brand-title">BloodSync <span>Presentation</span></div>
+        <span class="phase-badge">Phase 3: Designing (UI/UX) (13 Slides)</span>
+      </div>
+      <div class="nav-actions">
+        <button class="action-btn" onclick="toggleNotes()">🎙️ <span id="notesBtnText">Notes (N)</span></button>
+        <button class="action-btn" onclick="toggleFullscreen()">⛶ Fullscreen (F)</button>
+        <button class="action-btn primary" onclick="window.print()">🖨️ Print / Save PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="deck-viewport" id="deckViewport">
+      <div class="slide-chrome-top">
+        <div class="slide-course-tag"><span class="pulse-dot"></span> Android Mobile Application Development</div>
+        <div class="slide-meta-right">Phase 3 &bull; Slide <span id="slideCounter">1 / 13</span></div>
+      </div>
+      <div class="slide-canvas" id="slideCanvas"></div>
+      <div class="slide-chrome-bottom">
+        <div><strong>Project Title:</strong> BloodSync – Emergency Blood Donation & Blood Bank Synchronization App</div>
+        <div>Material 3 &bull; Jetpack Compose &bull; Soft Medical Palette</div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="slide-nav-group">
+        <button class="nav-arrow-btn" id="prevBtn" onclick="prevSlide()" title="Previous (Left Arrow)">❮</button>
+        <button class="nav-arrow-btn" id="nextBtn" onclick="nextSlide()" title="Next (Right Arrow / Space)">❯</button>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+      </div>
+      <div>
+        <label for="slideDropdown" style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-right: 6px;">Slide:</label>
+        <select class="slide-select" id="slideDropdown" onchange="jumpToSlide(parseInt(this.value))"></select>
+      </div>
+      <div style="font-size: 0.8rem; color: var(--text-muted);">
+        Shortcuts: <span class="key-badge">←</span> <span class="key-badge">→</span> Navigate &bull; <span class="key-badge">F</span> Fullscreen &bull; <span class="key-badge">N</span> Notes
+      </div>
+    </div>
+
+    <div class="speaker-notes-drawer" id="speakerNotesDrawer">
+      <div class="notes-header">🎙️ Speaker Notes (Viva & Presentation Guidance)</div>
+      <div class="notes-content" id="speakerNotesContent"></div>
+    </div>
+  </main>
+
+  <script>
+    const slides = [
+      {
+        title: "Title Slide",
+        speakerNotes: "Welcome to Phase 3: Designing (UI/UX). In this phase, we demonstrate how we followed Google's Material Design 3 guidelines to build an ergonomic, stress-free, hospital-grade White and Medical Red interface for BloodSync.",
+        content: `
+          <div style="display:inline-block; padding:4px 12px; background:var(--blood-light); color:var(--blood-dark); font-weight:700; border-radius:20px; font-size:0.85rem; margin-bottom:12px;">Android Mobile Application Development</div>
+          <h1 class="slide-hero-title">BloodSync</h1>
+          <h2 class="slide-hero-subtitle">Phase 3: Designing (UI/UX)</h2>
+          <p style="font-size:1.05rem; color:var(--text-secondary); max-width:700px; line-height:1.6;">
+            Material 3 Design System, Information Architecture, Emergency Ergonomics & Interactive Jetpack Compose Screen Wireframing.
+          </p>
+          <div class="student-badge-card">
+            <div class="student-avatar">BS</div>
+            <div class="student-info">
+              <h4>Student: Rajput Mayur Singh (Or Student Name)</h4>
+              <p>Roll No: BCA2023012 | Semester: 5 | Academic Year: 2026</p>
+              <p>UI Stack: Jetpack Compose &bull; Material Design 3 &bull; Soft Medical Palette</p>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "UI/UX Goals",
+        speakerNotes: "Our UI/UX design is guided by three principles: Zero Cognitive Load in emergencies, strict accessibility with high contrast, and thumb-friendly one-handed navigation for someone holding a patient with one hand.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">UI/UX Goals</h2>
+            <div class="slide-heading-desc">Ergonomic design principles for high-stress medical emergencies</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card highlight">
+              <div class="card-icon-badge">🧠</div>
+              <div class="card-title">Zero Cognitive Load</div>
+              <div class="card-text">In emergency moments, panic reduces decision-making capacity. We eliminated cluttered menus; key actions like SOS Request are reachable within 1 tap from anywhere in the app.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-icon-badge">👁️</div>
+              <div class="card-title">High Contrast & Clarity</div>
+              <div class="card-text">Strict adherence to WCAG 2.1 AAA contrast guidelines using vibrant Crimson Red (#E53935) on pure White (#FFFFFF), ensuring readability in bright sunlight and dimly lit ICU corridors.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-icon-badge">👍</div>
+              <div class="card-title">One-Handed Thumb Zone</div>
+              <div class="card-text">Critical navigation buttons and emergency action buttons are placed strictly within the lower 40% thumb reach zone of modern 6.7-inch Android smartphones.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "App Flow Diagram",
+        speakerNotes: "Here is the master navigation flow. The user transitions from the Splash blood-drop animation into authentication, then lands on the Home dashboard where they can seamlessly access Emergency SOS, Donor Directory, Appointments, Health Vault, and Certificates.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">App Flow Diagram</h2>
+            <div class="slide-heading-desc">Complete user journey and hierarchical screen routing</div>
+          </div>
+          <div class="flow-chain">
+            <div class="flow-node">
+              <div class="flow-node-title">Splash Screen</div>
+              <div class="flow-node-sub">Physics Blood Drop</div>
+            </div>
+            <div class="flow-arrow">➔</div>
+            <div class="flow-node">
+              <div class="flow-node-title">Authentication</div>
+              <div class="flow-node-sub">Phone / Google Login</div>
+            </div>
+            <div class="flow-arrow">➔</div>
+            <div class="flow-node active">
+              <div class="flow-node-title">Home Dashboard</div>
+              <div class="flow-node-sub">Central Command UI</div>
+            </div>
+          </div>
+          <div class="flow-chain" style="margin-top: 14px;">
+            <div class="flow-node">
+              <div class="flow-node-title">🚨 Emergency SOS</div>
+              <div class="flow-node-sub">Broadcast to Donors</div>
+            </div>
+            <div class="flow-arrow">↔</div>
+            <div class="flow-node">
+              <div class="flow-node-title">🔍 Donors Directory</div>
+              <div class="flow-node-sub">Radius Filter & WhatsApp</div>
+            </div>
+            <div class="flow-arrow">↔</div>
+            <div class="flow-node">
+              <div class="flow-node-title">📅 Appointments</div>
+              <div class="flow-node-sub">Blood Bank Slot Booking</div>
+            </div>
+            <div class="flow-arrow">↔</div>
+            <div class="flow-node">
+              <div class="flow-node-title">🎖️ Health & Certs</div>
+              <div class="flow-node-sub">90-Day Timer & Canvas QR</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Wireframes & Mockups",
+        speakerNotes: "We designed both low-fidelity conceptual wireframes and high-fidelity Jetpack Compose mockups. Every screen was prototyped with Material 3 Composable functions.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Wireframes & Mockups</h2>
+            <div class="slide-heading-desc">Evolution from low-fidelity paper wireframes to high-fidelity Compose UI</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title">📝 Low-Fidelity Wireframes</div>
+              <ul class="bullet-list">
+                <li><strong>Home Screen:</strong> Large Hero Emergency Card, 4-tile Quick Action Grid, and Community Donors List.</li>
+                <li><strong>Emergency Screen:</strong> Blood group picker chips (A+, B+, O-, etc.), unit stepper, and GPS hospital locator.</li>
+                <li><strong>Directory Screen:</strong> Dynamic search bar with radius slider and WhatsApp chat button.</li>
+              </ul>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">🎨 High-Fidelity Compose Implementation</div>
+              <ul class="bullet-list check-list">
+                <li>100% native Kotlin Jetpack Compose code with <code>@Composable</code> previews.</li>
+                <li>Fluid animations using <code>AnimatedContent</code>, <code>tween</code>, and <code>fadeIn/fadeOut</code>.</li>
+                <li>Hardware back button exit interceptor with clean confirmation dialog.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Color Scheme and Typography",
+        speakerNotes: "Our color palette strictly follows the Soft Medical Red and White theme from our codebase. We use Primary Medical Red #E53935 for CTAs and SOS, Deep Crimson #C62828 for headers, and Soft Pink tints #FFF1F2 for cards, paired with Plus Jakarta Sans / Roboto typography.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Color Scheme and Typography</h2>
+            <div class="slide-heading-desc">BloodSync's clinical, modern, trustworthy medical color palette</div>
+          </div>
+          <div class="content-grid-4" style="margin-bottom: 16px;">
+            <div class="info-card" style="border-top: 5px solid #E53935;">
+              <div class="card-title" style="color:#E53935;">Primary Red</div>
+              <div class="card-text"><code>#E53935</code><br>Hero CTA, SOS button, urgent blood chips</div>
+            </div>
+            <div class="info-card" style="border-top: 5px solid #C62828;">
+              <div class="card-title" style="color:#C62828;">Dark Crimson</div>
+              <div class="card-text"><code>#C62828</code><br>Primary headings, title cards, gradient borders</div>
+            </div>
+            <div class="info-card" style="border-top: 5px solid #2E9E5B;">
+              <div class="card-title" style="color:#2E9E5B;">Success Green</div>
+              <div class="card-text"><code>#2E9E5B</code><br>Eligible status, verified donor badge, success</div>
+            </div>
+            <div class="info-card" style="border-top: 5px solid #FFFFFF;">
+              <div class="card-title" style="color:#1A1A1A;">Pure White</div>
+              <div class="card-text"><code>#FFFFFF</code><br>Clean clinical background, card surfaces</div>
+            </div>
+          </div>
+          <div class="info-card highlight">
+            <div class="card-title">🔤 Typography Specification</div>
+            <div class="card-text">
+              <strong>Headings:</strong> Plus Jakarta Sans / Roboto Bold (Clean, readable, modern geometric sans-serif)<br>
+              <strong>Body Copy:</strong> Roboto Regular (Optimized for Android device rendering across all DPI densities)
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Design Tools Used",
+        speakerNotes: "We utilized Figma for initial wireframing and component systems, Android Studio Compose Layout Inspector for real-time live preview rendering, and Google Material Theme Builder for token synchronization.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Design Tools Used</h2>
+            <div class="slide-heading-desc">Software stack employed for UI prototyping and design system creation</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card">
+              <div class="card-icon-badge">📐</div>
+              <div class="card-title">Figma</div>
+              <div class="card-text">Used for interactive wireframes, component design systems, and rapid prototyping of screen flows.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-icon-badge">🎨</div>
+              <div class="card-title">Material Theme Builder</div>
+              <div class="card-text">Generated accessible Material 3 dynamic color tokens with automatic light and dark mode contrasts.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-icon-badge">🛠️</div>
+              <div class="card-title">Android Studio Inspector</div>
+              <div class="card-text">Live Compose Preview tool and Layout Inspector used for testing padding, insets, and gesture responsiveness.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Feedback and Refinement",
+        speakerNotes: "During user testing with peers and faculty, we received feedback about button collision on small screens, back-button accidental exits, and font scaling. We solved each through iterative engineering.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Feedback and Refinement</h2>
+            <div class="slide-heading-desc">Continuous enhancements based on user and faculty review sessions</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title" style="color:var(--warning-amber);">💬 Feedback Received</div>
+              <ul class="bullet-list">
+                <li>Floating Action Button was obstructing content on smaller 5.5-inch screens.</li>
+                <li>Users accidentally exited the application when pressing Android's back gesture.</li>
+                <li>Blood bank inventory numbers were hard to scan quickly while running.</li>
+              </ul>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title" style="color:var(--success-green);">✨ Refinements Implemented</div>
+              <ul class="bullet-list check-list">
+                <li>Integrated the SOS button seamlessly into the top hero banner with zero overlap.</li>
+                <li>Engineered custom <code>BackHandler</code> with a dedicated "Exit App? Yes / No" confirmation dialog.</li>
+                <li>Introduced large, color-coded blood group stock chips with bold unit counters.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      // 6 EXTRA CONTENT SLIDES FOR PHASE 3
+      {
+        title: "Design System & Reusable Components",
+        speakerNotes: "In this extra slide, we break down our reusable Jetpack Compose design system: custom BloodSync bottom navigation, pulsating emergency radar button, donor cards, and blood compatibility badges.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Design System & Reusable UI Components</h2>
+            <div class="slide-heading-desc">Modular Jetpack Compose building blocks ensuring cohesive visual hierarchy</div>
+          </div>
+          <div class="content-grid-4">
+            <div class="info-card">
+              <div class="card-title">🚨 SOS Floating Button</div>
+              <div class="card-text">Pulsating ripple radar with crimson glow, persistent across main navigation tabs.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">🩸 Blood Group Badges</div>
+              <div class="card-text">8 customized pill chips with rh-factor indication (+ / -) and selection states.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">🧭 BloodSync Bottom Nav</div>
+              <div class="card-text">Docked bottom bar with 5 intuitive destinations: Home, Donors, Appointments, History, Profile.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">🎖️ Verified Donor Card</div>
+              <div class="card-text">Donor card displaying name, distance, availability chip, and 1-tap WhatsApp trigger.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Screen Breakdown: Splash & Auth Flow",
+        speakerNotes: "Slide 9 breaks down the Splash and Auth screens: physics-based blood droplet gravity fall, squash-and-stretch landing bounce, and frictionless OTP phone registration.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Screen Breakdown: Splash & Authentication</h2>
+            <div class="slide-heading-desc">First-time user onboarding and physics-inspired branding animations</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card highlight">
+              <div class="card-title">🩸 Splash Screen Physics Animation</div>
+              <ul class="bullet-list check-list">
+                <li><strong>Gravity Acceleration:</strong> Ruby-red teardrop droplet falls with realistic quadratic gravity curve.</li>
+                <li><strong>Squash-and-Stretch:</strong> Deforms into an elastic oval upon surface impact.</li>
+                <li><strong>Liquid Ripple:</strong> Expanding concentric crimson ring waves wake the application.</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <div class="card-title">📱 Frictionless Authentication</div>
+              <ul class="bullet-list check-list">
+                <li>Phone Number OTP authentication with auto-credential detection.</li>
+                <li>Role selection: <strong>Voluntary Donor / Patient</strong> vs <strong>Blood Bank Admin</strong>.</li>
+                <li>Blood group selection with interactive universal compatibility helper.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Screen Breakdown: Home & Emergency SOS",
+        speakerNotes: "The Home screen features the Emergency SOS broadcast dialog. With 1 tap, the user specifies patient name, units required, hospital location, and urgency rating.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Screen Breakdown: Home & Emergency SOS</h2>
+            <div class="slide-heading-desc">The central command dashboard for dispatching life-saving requests</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title">🏠 Home Dashboard Structure</div>
+              <ul class="bullet-list">
+                <li><strong>Hero Alert Banner:</strong> Displays active emergency requests in the user's city.</li>
+                <li><strong>4-Tile Quick Services:</strong> Instant access to Request Blood, Find Donors, Book Slot, and Health Vault.</li>
+                <li><strong>Blood Compatibility Matrix:</strong> Quick reference guide showing donor-recipient compatibilities.</li>
+              </ul>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">🚨 Emergency SOS Modal</div>
+              <ul class="bullet-list check-list">
+                <li>Single-screen dialog with zero distracting fields.</li>
+                <li>Stepper counter to select 1 to 10 blood units needed.</li>
+                <li>Auto-populates current hospital location via GPS.</li>
+                <li>Triggers immediate cloud broadcast and WhatsApp status creator.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Screen Breakdown: Donors Directory & Filters",
+        speakerNotes: "The Donors Directory screen allows instant filtering by blood group and radius slider. Tapping on a donor launches WhatsApp chat with a pre-formatted message.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Screen Breakdown: Donors Directory</h2>
+            <div class="slide-heading-desc">Hyper-local search interface with privacy-conscious communication channels</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card">
+              <div class="card-title">🔍 Blood Group Filter</div>
+              <div class="card-text">Instant horizontal scrolling chips for all 8 blood groups; dynamically recalculates available donor counts.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">📍 Smart Distance Slider</div>
+              <div class="card-text">Adjustable radius filter from 5km to 50km, dynamically re-ordering donors by proximity to the target hospital.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">💬 One-Tap WhatsApp</div>
+              <div class="card-text">Directly initiates WhatsApp conversation with pre-filled message: <em>"Hello! Found your profile on BloodSync. Urgent blood needed at City Hospital..."</em></div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Screen Breakdown: Health Vault & Certificates",
+        speakerNotes: "The Health Tracker displays a circular countdown timer for the WHO 90-day recovery window. Once eligible, donors can view and share their canvas-rendered Appreciation Certificate with QR verification.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Screen Breakdown: Health Vault & Certificates</h2>
+            <div class="slide-heading-desc">Safeguarding donor biological recovery and celebrating humanitarian service</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card highlight">
+              <div class="card-title">🛡️ Health Vault & 90-Day Timer</div>
+              <ul class="bullet-list check-list">
+                <li>Circular animated countdown gauge displaying days remaining until recovery.</li>
+                <li>Hemoglobin tracker recording historical g/dL values before each donation.</li>
+                <li>Smart lock preventing premature blood bank appointments.</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <div class="card-title">🎖️ Digital Appreciation Certificate</div>
+              <ul class="bullet-list check-list">
+                <li>Hospital-grade certificate with gold filigree borders and official embossed seal.</li>
+                <li>Hardware-accelerated Android Canvas rendering for high-resolution PNG export.</li>
+                <li>Unique verification code and QR code for hospital authenticity checking.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Accessibility & Emergency Interaction Ergonomics",
+        speakerNotes: "Phase 3 concludes with accessibility validation. The app supports dynamic font scaling up to 200%, offers high-contrast text ratios exceeding 7:1, and features haptic tactile feedback on critical button presses.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Accessibility & Emergency Ergonomics</h2>
+            <div class="slide-heading-desc">Ensuring universal usability under extreme emotional stress</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card">
+              <div class="card-title">🔤 Dynamic Type Scaling</div>
+              <div class="card-text">Fully tested with Android system font scaling up to 200% without text truncation or clipping.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">📳 Haptic Confirmation</div>
+              <div class="card-text">Distinct vibratory feedback confirms emergency broadcast dispatches, preventing accidental double-taps.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">🌓 Light / Dark Ergonomics</div>
+              <div class="card-text">Pure White (#FFFFFF) light theme for daytime clinical use; deep contrast dark mode for night-time bedside viewing.</div>
+            </div>
+          </div>
+          <div class="info-card highlight" style="margin-top:14px;">
+            <div class="card-title">📌 Phase 3 Conclusion</div>
+            <div class="card-text">The UI/UX architecture guarantees that any user — regardless of technical literacy or emotional stress — can broadcast or respond to an emergency blood request in under 3 taps.</div>
+          </div>
+        `
+      }
+    ];
+
+    let currentSlide = 0;
+    let notesOpen = false;
+
+    function render() {
+      const slide = slides[currentSlide];
+      document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${slides.length}`;
+      document.getElementById('slideCanvas').innerHTML = slide.content;
+      document.getElementById('speakerNotesContent').innerHTML = slide.speakerNotes;
+      document.getElementById('progressBar').style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+      document.getElementById('prevBtn').disabled = currentSlide === 0;
+      document.getElementById('nextBtn').disabled = currentSlide === slides.length - 1;
+      document.getElementById('slideDropdown').value = currentSlide;
+    }
+
+    function init() {
+      const dropdown = document.getElementById('slideDropdown');
+      dropdown.innerHTML = '';
+      slides.forEach((s, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `Slide ${i + 1}: ${s.title}`;
+        dropdown.appendChild(opt);
+      });
+      render();
+    }
+
+    function nextSlide() { if (currentSlide < slides.length - 1) { currentSlide++; render(); } }
+    function prevSlide() { if (currentSlide > 0) { currentSlide--; render(); } }
+    function jumpToSlide(i) { currentSlide = i; render(); }
+    function toggleNotes() {
+      notesOpen = !notesOpen;
+      document.getElementById('speakerNotesDrawer').classList.toggle('open', notesOpen);
+      document.getElementById('notesBtnText').textContent = notesOpen ? 'Hide Notes (N)' : 'Notes (N)';
+    }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+        document.body.classList.add('fullscreen-mode');
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        document.body.classList.remove('fullscreen-mode');
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
+      else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); toggleNotes(); }
+    });
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

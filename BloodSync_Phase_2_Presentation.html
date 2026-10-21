@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BloodSync — Phase 2: Existing Similar Apps and Their Analysis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blood-red: #E53935;
+      --blood-dark: #C62828;
+      --blood-secondary: #D32F2F;
+      --blood-light: #FFEBEE;
+      --blood-container: #FFCDD2;
+      --blood-soft-tint: #FFF1F2;
+      --blood-ultra-light: #FFE4E6;
+      --bg-white: #FFFFFF;
+      --bg-surface: #F8F9FA;
+      --text-primary: #1A1A1A;
+      --text-secondary: #4A4A4A;
+      --text-muted: #757575;
+      --border-color: #F1D4D7;
+      --success-green: #2E9E5B;
+      --success-light: #E8F7EE;
+      --warning-amber: #E65100;
+      --warning-light: #FFF3E0;
+      --shadow-sm: 0 2px 8px rgba(198, 40, 40, 0.06);
+      --shadow-md: 0 8px 24px rgba(198, 40, 40, 0.10);
+      --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-main);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    header {
+      background: var(--bg-white);
+      border-bottom: 2px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-container {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .blood-drop-icon {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, #EF5350, #C62828);
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 4px 12px rgba(198, 40, 40, 0.35);
+    }
+    .brand-title { font-size: 1.25rem; font-weight: 800; color: var(--blood-dark); }
+    .phase-badge {
+      display: inline-block;
+      background: var(--blood-light);
+      color: var(--blood-dark);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid var(--border-color);
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .action-btn {
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-white);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .action-btn:hover { border-color: var(--blood-red); color: var(--blood-dark); background: var(--blood-soft-tint); }
+    .action-btn.primary {
+      background: linear-gradient(135deg, var(--blood-red), var(--blood-dark));
+      color: white;
+      border: none;
+      box-shadow: 0 3px 10px rgba(198, 40, 40, 0.3);
+    }
+    main {
+      flex: 1;
+      max-width: 1300px;
+      width: 100%;
+      margin: 20px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .deck-viewport {
+      background: var(--bg-white);
+      border-radius: 18px;
+      border: 2px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+      aspect-ratio: 16 / 9;
+      min-height: 560px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .fullscreen-mode .deck-viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+      z-index: 9999;
+    }
+    .slide-chrome-top {
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #F6E2E4;
+      background: linear-gradient(to right, #FFF8F8, #FFFFFF);
+    }
+    .slide-course-tag {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--blood-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--blood-red);
+      border-radius: 50%;
+      display: inline-block;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.7); }
+      70% { transform: scale(1.15); box-shadow: 0 0 0 8px rgba(229, 57, 53, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(229, 57, 53, 0); }
+    }
+    .slide-meta-right { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .slide-meta-right span { color: var(--blood-dark); font-weight: 700; }
+    .slide-canvas {
+      flex: 1;
+      padding: 32px 44px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .slide-chrome-bottom {
+      padding: 10px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #F6E2E4;
+      background: #FFFBFB;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .slide-hero-title { font-size: 2.5rem; font-weight: 800; color: var(--blood-dark); letter-spacing: -1px; margin-bottom: 6px; }
+    .slide-hero-subtitle { font-size: 1.35rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 20px; }
+    .student-badge-card {
+      background: linear-gradient(135deg, #FFFFFF, var(--blood-soft-tint));
+      border: 1.5px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-top: 24px;
+      box-shadow: var(--shadow-sm);
+      max-width: 620px;
+    }
+    .student-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--blood-red), var(--blood-dark));
+      color: white;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+    }
+    .student-info h4 { font-size: 1.05rem; color: var(--text-primary); margin-bottom: 2px; }
+    .student-info p { font-size: 0.85rem; color: var(--text-muted); }
+    .slide-header { margin-bottom: 20px; }
+    .slide-heading { font-size: 1.9rem; font-weight: 800; color: var(--blood-dark); letter-spacing: -0.5px; }
+    .slide-heading-desc { font-size: 0.95rem; color: var(--text-muted); margin-top: 3px; font-weight: 500; }
+    .content-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .content-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .info-card {
+      background: var(--bg-white);
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .info-card:hover { border-color: var(--blood-red); transform: translateY(-2px); }
+    .info-card.highlight {
+      background: linear-gradient(135deg, #FFFFFF, var(--blood-soft-tint));
+      border-color: var(--blood-red);
+      border-left: 5px solid var(--blood-dark);
+    }
+    .card-icon-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--blood-light);
+      color: var(--blood-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; color: var(--blood-dark); }
+    .card-text { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
+    .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .bullet-list li { position: relative; padding-left: 24px; font-size: 0.92rem; line-height: 1.5; color: var(--text-secondary); }
+    .bullet-list li strong { color: var(--blood-dark); font-weight: 700; }
+    .bullet-list li::before { content: "🩸"; position: absolute; left: 0; top: 1px; font-size: 0.85rem; }
+    .bullet-list.check-list li::before { content: "✓"; color: var(--success-green); font-weight: 800; font-size: 0.95rem; }
+    .bullet-list.cross-list li::before { content: "✕"; color: var(--blood-dark); font-weight: 800; font-size: 0.9rem; }
+    .table-container { width: 100%; overflow-x: auto; border-radius: 10px; border: 1.5px solid var(--border-color); }
+    table.styled-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; background: var(--bg-white); }
+    table.styled-table th { background: linear-gradient(135deg, #FFF1F2, #FFE4E6); color: var(--blood-dark); font-weight: 700; padding: 12px 14px; text-align: left; }
+    table.styled-table td { padding: 10px 14px; border-bottom: 1px solid #F5DFE1; color: var(--text-secondary); }
+    table.styled-table td.brand-col { font-weight: 700; color: var(--blood-dark); background: #FFF6F7; }
+    .tag { display: inline-block; padding: 2px 7px; font-size: 0.75rem; font-weight: 700; border-radius: 5px; text-transform: uppercase; }
+    .tag.yes { background: var(--success-light); color: var(--success-green); }
+    .tag.no { background: var(--blood-light); color: var(--blood-dark); }
+    .tag.partial { background: var(--warning-light); color: var(--warning-amber); }
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 18px;
+      background: var(--bg-white);
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      flex-wrap: wrap;
+    }
+    .slide-nav-group { display: flex; align-items: center; gap: 8px; }
+    .nav-arrow-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-white);
+      color: var(--blood-dark);
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .nav-arrow-btn:hover:not(:disabled) { background: var(--blood-red); color: white; border-color: var(--blood-red); }
+    .nav-arrow-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .progress-bar-wrap { flex: 1; max-width: 280px; background: var(--blood-light); height: 7px; border-radius: 8px; overflow: hidden; margin: 0 10px; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #EF5350, #C62828); width: 0%; transition: width 0.25s ease; border-radius: 8px; }
+    .slide-select {
+      padding: 7px 10px;
+      font-family: var(--font-main);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1.5px solid var(--border-color);
+      border-radius: 6px;
+      background: var(--bg-white);
+      cursor: pointer;
+      outline: none;
+    }
+    .speaker-notes-drawer {
+      background: #FFF9FA;
+      border: 1.5px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: none;
+      margin-top: 6px;
+    }
+    .speaker-notes-drawer.open { display: block; }
+    .notes-header { font-size: 0.85rem; font-weight: 700; color: var(--blood-dark); margin-bottom: 4px; }
+    .notes-content { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.55; }
+    .key-badge { padding: 2px 5px; border: 1px solid #CCC; border-radius: 4px; background: #EEE; font-family: var(--font-mono); font-size: 0.72rem; }
+    @media print {
+      header, .controls-bar, .speaker-notes-drawer { display: none !important; }
+      .deck-viewport { border: none !important; box-shadow: none !important; aspect-ratio: auto !important; height: 100vh !important; page-break-after: always !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <div class="brand-logo">
+        <div class="blood-drop-icon"></div>
+        <div class="brand-title">BloodSync <span>Presentation</span></div>
+        <span class="phase-badge">Phase 2: Existing Similar Apps & Their Analysis (12 Slides)</span>
+      </div>
+      <div class="nav-actions">
+        <button class="action-btn" onclick="toggleNotes()">🎙️ <span id="notesBtnText">Notes (N)</span></button>
+        <button class="action-btn" onclick="toggleFullscreen()">⛶ Fullscreen (F)</button>
+        <button class="action-btn primary" onclick="window.print()">🖨️ Print / Save PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="deck-viewport" id="deckViewport">
+      <div class="slide-chrome-top">
+        <div class="slide-course-tag"><span class="pulse-dot"></span> Android Mobile Application Development</div>
+        <div class="slide-meta-right">Phase 2 &bull; Slide <span id="slideCounter">1 / 12</span></div>
+      </div>
+      <div class="slide-canvas" id="slideCanvas"></div>
+      <div class="slide-chrome-bottom">
+        <div><strong>Project Title:</strong> BloodSync – Emergency Blood Donation & Blood Bank Synchronization App</div>
+        <div>Market Survey &bull; Feature Matrix &bull; Architectural Gap Analysis</div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="slide-nav-group">
+        <button class="nav-arrow-btn" id="prevBtn" onclick="prevSlide()" title="Previous (Left Arrow)">❮</button>
+        <button class="nav-arrow-btn" id="nextBtn" onclick="nextSlide()" title="Next (Right Arrow / Space)">❯</button>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+      </div>
+      <div>
+        <label for="slideDropdown" style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-right: 6px;">Slide:</label>
+        <select class="slide-select" id="slideDropdown" onchange="jumpToSlide(parseInt(this.value))"></select>
+      </div>
+      <div style="font-size: 0.8rem; color: var(--text-muted);">
+        Shortcuts: <span class="key-badge">←</span> <span class="key-badge">→</span> Navigate &bull; <span class="key-badge">F</span> Fullscreen &bull; <span class="key-badge">N</span> Notes
+      </div>
+    </div>
+
+    <div class="speaker-notes-drawer" id="speakerNotesDrawer">
+      <div class="notes-header">🎙️ Speaker Notes (Viva & Presentation Guidance)</div>
+      <div class="notes-content" id="speakerNotesContent"></div>
+    </div>
+  </main>
+
+  <script>
+    const slides = [
+      {
+        title: "Title Slide",
+        speakerNotes: "In Phase 2, we present Existing Similar Apps and Their Analysis. We examine popular platforms like e-RaktKosh, Friends2Support, and Red Cross Blood App, evaluate their strengths and weaknesses, and define BloodSync's competitive advantage.",
+        content: `
+          <div style="display:inline-block; padding:4px 12px; background:var(--blood-light); color:var(--blood-dark); font-weight:700; border-radius:20px; font-size:0.85rem; margin-bottom:12px;">Android Mobile Application Development</div>
+          <h1 class="slide-hero-title">BloodSync</h1>
+          <h2 class="slide-hero-subtitle">Phase 2: Existing Similar Apps and Their Analysis</h2>
+          <p style="font-size:1.05rem; color:var(--text-secondary); max-width:700px; line-height:1.6;">
+            Comprehensive Market Survey, Feature Benchmarking, Competitive Matrix & Critical Architectural Gap Identification.
+          </p>
+          <div class="student-badge-card">
+            <div class="student-avatar">BS</div>
+            <div class="student-info">
+              <h4>Student: Rajput Mayur Singh (Or Student Name)</h4>
+              <p>Roll No: BCA2023012 | Semester: 5 | Academic Year: 2026</p>
+              <p>Domain: Competitive Analysis & Healthcare App Benchmarking</p>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Recap of Project",
+        speakerNotes: "Recapping Phase 1: BloodSync is an Android mobile app designed to eliminate emergency blood shortages through real-time geo-radius donor alerts, live radar tracking, certified blood bank synchronization, and medical safety compliance.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Recap of Project</h2>
+            <div class="slide-heading-desc">Quick summary of BloodSync's mission before analyzing the competition</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card highlight">
+              <div class="card-title">🩸 What is BloodSync?</div>
+              <div class="card-text">A native Android application built with <strong>100% Kotlin</strong> and <strong>Jetpack Compose</strong> that synchronizes emergency blood donation requests with voluntary local donors and certified regional blood banks.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">⚡ Core Value Proposition</div>
+              <ul class="bullet-list check-list">
+                <li>Immediate sub-second Emergency SOS broadcast.</li>
+                <li>Live radar status tracking of incoming donors.</li>
+                <li>Automatic enforcement of the WHO 90-day recovery interval.</li>
+                <li>One-tap WhatsApp direct messaging with pre-filled details.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Survey of Similar Apps",
+        speakerNotes: "We surveyed the three most prominent existing solutions in the blood donation and management domain: e-RaktKosh (Government of India initiative), Friends2Support (pioneering voluntary donor directory), and the Red Cross Blood Donor App (international standard).",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Survey of Similar Apps</h2>
+            <div class="slide-heading-desc">Leading applications currently serving the blood donation space</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card">
+              <div class="card-icon-badge">🏛️</div>
+              <div class="card-title">1. e-RaktKosh</div>
+              <div class="card-text">Official Central Government portal and app by the Ministry of Health & Family Welfare (MoHFW) for tracking blood bank stock availability across India.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-icon-badge">🌐</div>
+              <div class="card-title">2. Friends2Support</div>
+              <div class="card-text">One of the world's largest voluntary blood donor directory apps, providing contact details of registered donors organized by state, district, and pin code.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-icon-badge">🏥</div>
+              <div class="card-title">3. Red Cross Blood Donor</div>
+              <div class="card-text">American Red Cross official application offering blood appointment scheduling, donation history tracking, and gamified digital badges.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Feature Comparison Table",
+        speakerNotes: "In this feature comparison table, we clearly see that existing apps either excel at static stock tracking or donor listings, but none combine live SOS sirens, real-time donor radar, and WhatsApp broadcast like BloodSync.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Feature Comparison Table</h2>
+            <div class="slide-heading-desc">Side-by-side feature capability comparison across competing platforms</div>
+          </div>
+          <div class="table-container">
+            <table class="styled-table">
+              <thead>
+                <tr>
+                  <th>Key Feature</th>
+                  <th>e-RaktKosh</th>
+                  <th>Friends2Support</th>
+                  <th>Red Cross App</th>
+                  <th>BloodSync (Ours)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Real-Time Emergency SOS Broadcast</strong></td>
+                  <td><span class="tag no">No</span></td>
+                  <td><span class="tag no">No</span></td>
+                  <td><span class="tag partial">Limited</span></td>
+                  <td class="brand-col"><span class="tag yes">Full Siren + Push</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Live Donor Radar Tracking</strong></td>
+                  <td><span class="tag no">No</span></td>
+                  <td><span class="tag no">No</span></td>
+                  <td><span class="tag no">No</span></td>
+                  <td class="brand-col"><span class="tag yes">Real-Time GPS</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Direct WhatsApp Broadcast</strong></td>
+                  <td><span class="tag no">No</span></td>
+                  <td><span class="tag no">No</span></td>
+                  <td><span class="tag no">No</span></td>
+                  <td class="brand-col"><span class="tag yes">One-Tap WhatsApp</span></td>
+                </tr>
+                <tr>
+                  <td><strong>WHO 90-Day Medical Lock</strong></td>
+                  <td><span class="tag no">No</span></td>
+                  <td><span class="tag no">No</span></td>
+                  <td><span class="tag yes">Yes</span></td>
+                  <td class="brand-col"><span class="tag yes">Automated Guard</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Modern Jetpack Compose UI</strong></td>
+                  <td><span class="tag no">Legacy Webview</span></td>
+                  <td><span class="tag no">Legacy XML</span></td>
+                  <td><span class="tag partial">Native UI</span></td>
+                  <td class="brand-col"><span class="tag yes">Material 3 Modern</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `
+      },
+      {
+        title: "Strengths and Weaknesses of Existing Apps",
+        speakerNotes: "Existing apps have valuable strengths such as government backing and large user bases, but they suffer from stale data, privacy leaks of donor phone numbers, and lack of real-time push alerts.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Strengths & Weaknesses of Existing Apps</h2>
+            <div class="slide-heading-desc">Critical analysis of what existing apps do well and where they fail</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title" style="color:var(--success-green);">💪 Strengths of Existing Platforms</div>
+              <ul class="bullet-list check-list">
+                <li><strong>e-RaktKosh:</strong> Official government backing and pan-India hospital network connectivity.</li>
+                <li><strong>Friends2Support:</strong> Over 500,000+ registered volunteer profiles across India.</li>
+                <li><strong>Red Cross:</strong> Excellent gamification, donor health stats, and appointment scheduling.</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <div class="card-title" style="color:var(--blood-dark);">⚠️ Weaknesses & Fatal Bottlenecks</div>
+              <ul class="bullet-list cross-list">
+                <li><strong>Outdated Stock:</strong> e-RaktKosh stock figures are often days old, causing wasted hospital trips.</li>
+                <li><strong>Privacy Exposure:</strong> Friends2Support exposes donor mobile numbers publicly, deterring female donors.</li>
+                <li><strong>No Urgent Siren:</strong> Standard email/SMS notifications get buried under spam during 2 AM emergencies.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "How BloodSync is Different / Improved",
+        speakerNotes: "BloodSync introduces three breakthrough improvements: sub-second emergency siren broadcasts via Firebase Cloud Messaging, one-tap direct WhatsApp emergency sharing, and automated enforcement of WHO recovery rules.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">How BloodSync is Different / Improved</h2>
+            <div class="slide-heading-desc">The key technological innovations setting BloodSync apart</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card highlight">
+              <div class="card-title">🚨 Full-Screen Audio Siren Alert</div>
+              <div class="card-text">Instead of a silent notification, BloodSync triggers a high-priority emergency siren with full-screen intent on matching donors' phones to awaken them during night emergencies.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">💬 Deep WhatsApp Integration</div>
+              <div class="card-text">Enables immediate sharing of verified emergency requirements (hospital name, blood group, units, contact) directly into WhatsApp groups and statuses with 1 tap.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">🛡️ Strict WHO 90-Day Cooldown</div>
+              <div class="card-text">Automatically calculates donor cooldown periods and locks them from new appointment bookings until their 90-day whole blood recovery period completes safely.</div>
+            </div>
+          </div>
+        `
+      },
+      // 6 EXTRA CONTENT SLIDES FOR PHASE 2
+      {
+        title: "Deep-Dive Analysis: e-RaktKosh",
+        speakerNotes: "In this deep dive, we evaluate e-RaktKosh. While it is the national standard, its mobile app is largely an embedded webview with sluggish navigation and frequent session timeouts that hinder fast emergency searches.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">In-Depth Analysis: e-RaktKosh</h2>
+            <div class="slide-heading-desc">Analyzing the Government of India's centralized blood bank portal</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title">🏛️ Architecture & Strengths</div>
+              <ul class="bullet-list check-list">
+                <li>Central repository connecting thousands of government blood banks.</li>
+                <li>Authoritative data recognized by state medical colleges and AIIMS.</li>
+                <li>Offers camp scheduling and blood component separation records.</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <div class="card-title" style="color:var(--blood-dark);">⚠️ Critical Operational Gaps</div>
+              <ul class="bullet-list cross-list">
+                <li>App is largely an Android WebView wrapper over a slow desktop portal.</li>
+                <li>Inventory data is manually entered once per day — not real-time.</li>
+                <li>No peer-to-peer voluntary donor emergency broadcast capability.</li>
+                <li>Frequent captcha and session dropouts during urgent mobile searches.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Deep-Dive Analysis: Friends2Support",
+        speakerNotes: "Evaluating Friends2Support: while it has an enormous voluntary database, it functions like a static phonebook. This causes severe donor call fatigue, where donors receive 20 calls a day and eventually uninstall the app.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">In-Depth Analysis: Friends2Support</h2>
+            <div class="slide-heading-desc">Evaluating the world's pioneer donor directory application</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title">👥 Architecture & Strengths</div>
+              <ul class="bullet-list check-list">
+                <li>Massive grassroots donor database across Tier 1, 2, and 3 Indian cities.</li>
+                <li>Categorized by State, District, and specific blood group.</li>
+                <li>Long-standing community trust built over 15+ years.</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <div class="card-title" style="color:var(--blood-dark);">⚠️ Critical Operational Gaps</div>
+              <ul class="bullet-list cross-list">
+                <li><strong>Donor Burnout / Call Fatigue:</strong> Popular O-negative donors receive relentless phone calls even when ill or at work.</li>
+                <li><strong>Lack of Real-Time Availability:</strong> No active toggle switch (e.g., 'Available Today' vs 'Unavailable').</li>
+                <li><strong>Zero GPS Intelligence:</strong> Relies on permanent residence address rather than live emergency proximity.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Deep-Dive Analysis: Red Cross Blood App",
+        speakerNotes: "The American Red Cross Blood app has best-in-class UX and appointment gamification, but it cannot be deployed in India due to distinct hospital workflows, lack of component separation data, and absence of WhatsApp integration.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">In-Depth Analysis: Red Cross Blood Donor</h2>
+            <div class="slide-heading-desc">Evaluating international gold standards and localization constraints</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title">⭐ Global UX Innovations</div>
+              <ul class="bullet-list check-list">
+                <li>Seamless slot booking system with automated calendar sync.</li>
+                <li>Gamified donor journey: tracks lifetime gallons donated & lives saved.</li>
+                <li>Digital donor ID card for rapid QR check-in at donation centers.</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <div class="card-title" style="color:var(--blood-dark);">⚠️ Localization & Market Barriers</div>
+              <ul class="bullet-list cross-list">
+                <li>Geographically restricted to the United States and North American healthcare systems.</li>
+                <li>Does not support India's predominant decentralized blood bank network.</li>
+                <li>No emergency broadcast mechanism for rural and community hospitals.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "10-Point Technical Capability Matrix",
+        speakerNotes: "Here is our 10-point technical comparison matrix. BloodSync is the only system achieving 'Yes' across all 10 modern criteria, including reactive state management, hardware encryption, and live GPS radar.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">10-Point Technical Capability Matrix</h2>
+            <div class="slide-heading-desc">Comprehensive benchmark of BloodSync against industry peers</div>
+          </div>
+          <div class="table-container">
+            <table class="styled-table" style="font-size:0.82rem;">
+              <thead>
+                <tr>
+                  <th>Technical Parameter</th>
+                  <th>e-RaktKosh</th>
+                  <th>Friends2Support</th>
+                  <th>Red Cross</th>
+                  <th>BloodSync (Ours)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>1. Modern Declarative UI</td><td>No (WebView)</td><td>No (XML)</td><td>Yes</td><td class="brand-col">Jetpack Compose</td></tr>
+                <tr><td>2. Sub-Second Real-Time Database</td><td>No</td><td>No</td><td>Partial</td><td class="brand-col">Firebase Firestore</td></tr>
+                <tr><td>3. Full-Screen Audio Siren Notification</td><td>No</td><td>No</td><td>No</td><td class="brand-col">Yes (Custom Siren)</td></tr>
+                <tr><td>4. Live Radar & ETA Tracking</td><td>No</td><td>No</td><td>No</td><td class="brand-col">Yes (Live GPS)</td></tr>
+                <tr><td>5. Direct WhatsApp Integration</td><td>No</td><td>No</td><td>No</td><td class="brand-col">Yes (1-Tap Chat)</td></tr>
+                <tr><td>6. WHO 90-Day Medical Safeguard</td><td>No</td><td>No</td><td>Yes</td><td class="brand-col">Yes (Auto-Lock)</td></tr>
+                <tr><td>7. Dual-Portal (Donor & Bank Admin)</td><td>Bank Only</td><td>Donor Only</td><td>Partial</td><td class="brand-col">Yes (Dual Role)</td></tr>
+                <tr><td>8. Offline Cache & Fallback</td><td>No</td><td>Partial</td><td>Yes</td><td class="brand-col">Yes (Encrypted Prefs)</td></tr>
+                <tr><td>9. Digital Certificate with QR</td><td>No</td><td>No</td><td>Badges Only</td><td class="brand-col">Yes (Canvas Export)</td></tr>
+                <tr><td>10. Hardware-Backed Encryption</td><td>No</td><td>No</td><td>Yes</td><td class="brand-col">Yes (AES-256 GCM)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        `
+      },
+      {
+        title: "Critical Architectural Gaps in Market",
+        speakerNotes: "Our research identified three fatal architectural gaps: Latency Deficit, Privacy Deficit, and Verification Deficit. BloodSync directly solves each gap.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Critical Architectural Gaps in Market</h2>
+            <div class="slide-heading-desc">Three foundational deficits discovered during competitor literature review</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card">
+              <div class="card-icon-badge">⏱️</div>
+              <div class="card-title">1. The Latency Deficit</div>
+              <div class="card-text">Existing apps use polling or manual refreshing. During emergencies, 5-minute sync latency is unacceptable. BloodSync uses persistent Firestore WebSocket listeners with zero polling delay.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-icon-badge">🔒</div>
+              <div class="card-title">2. The Privacy Deficit</div>
+              <div class="card-text">Posting phone numbers online invites harassment. BloodSync introduces encrypted preference storage and direct WhatsApp messaging without exposing numbers to web scrapers.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-icon-badge">🩺</div>
+              <div class="card-title">3. The Verification Deficit</div>
+              <div class="card-text">Existing platforms have no mechanism to verify if a donor is physically eligible. BloodSync incorporates donor health self-checks and 90-day cooldown enforcement.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "BloodSync's Innovation & Competitive Edge",
+        speakerNotes: "To conclude Phase 2, BloodSync bridges the gap between voluntary community spirit and professional hospital-grade reliability, providing an end-to-end, privacy-safe, life-saving mobile experience.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">BloodSync Strategic Advantage</h2>
+            <div class="slide-heading-desc">Summary of how BloodSync establishes an unchallenged competitive edge</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card highlight">
+              <div class="card-title">🚀 Hyper-Local Emergency Matching</div>
+              <div class="card-text">BloodSync uses Android Location Services to identify donors within a 5-15km radius of the hospital, eliminating time wasted contacting donors who live 50km away.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">🛡️ Medical Safety & Donor Loyalty Loop</div>
+              <div class="card-text">By rewarding donors with verifiable digital certificates and protecting their biological recovery through the 90-day interval, BloodSync builds a loyal, repeat donor community.</div>
+            </div>
+          </div>
+          <div class="info-card" style="margin-top:14px;">
+            <div class="card-title">📌 Phase 2 Conclusion</div>
+            <div class="card-text">Competitor analysis confirms that an urgent need exists for a reactive, Material 3 native Android application combining real-time SOS broadcasting with blood bank synchronization.</div>
+          </div>
+        `
+      }
+    ];
+
+    let currentSlide = 0;
+    let notesOpen = false;
+
+    function render() {
+      const slide = slides[currentSlide];
+      document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${slides.length}`;
+      document.getElementById('slideCanvas').innerHTML = slide.content;
+      document.getElementById('speakerNotesContent').innerHTML = slide.speakerNotes;
+      document.getElementById('progressBar').style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+      document.getElementById('prevBtn').disabled = currentSlide === 0;
+      document.getElementById('nextBtn').disabled = currentSlide === slides.length - 1;
+      document.getElementById('slideDropdown').value = currentSlide;
+    }
+
+    function init() {
+      const dropdown = document.getElementById('slideDropdown');
+      dropdown.innerHTML = '';
+      slides.forEach((s, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `Slide ${i + 1}: ${s.title}`;
+        dropdown.appendChild(opt);
+      });
+      render();
+    }
+
+    function nextSlide() { if (currentSlide < slides.length - 1) { currentSlide++; render(); } }
+    function prevSlide() { if (currentSlide > 0) { currentSlide--; render(); } }
+    function jumpToSlide(i) { currentSlide = i; render(); }
+    function toggleNotes() {
+      notesOpen = !notesOpen;
+      document.getElementById('speakerNotesDrawer').classList.toggle('open', notesOpen);
+      document.getElementById('notesBtnText').textContent = notesOpen ? 'Hide Notes (N)' : 'Notes (N)';
+    }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+        document.body.classList.add('fullscreen-mode');
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        document.body.classList.remove('fullscreen-mode');
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
+      else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); toggleNotes(); }
+    });
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

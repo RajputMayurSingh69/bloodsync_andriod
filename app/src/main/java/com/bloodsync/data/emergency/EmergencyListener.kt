@@ -46,11 +46,25 @@ class EmergencyListener(private val context: Context) {
                 }
 
                 if (snapshot != null) {
+                    val prefs = try {
+                        context.getSharedPreferences("bloodsync_prefs", Context.MODE_PRIVATE)
+                    } catch (_: Exception) { null }
+                    val registeredAt = prefs?.getLong("registered_at", 0L) ?: 0L
+
                     val requests = snapshot.documents.mapNotNull { doc ->
                         try {
                             val id = doc.getString("id") ?: doc.id
                             val patient = doc.getString("patientName") ?: "Emergency Patient"
                             val hospital = doc.getString("hospitalName") ?: "Medical Center"
+
+                            val parsedTime = doc.getLong("createdAtMillis")
+                                ?: doc.getLong("timestamp")
+                                ?: doc.getString("requestedAt")?.toLongOrNull()
+                                ?: 0L
+
+                            if (registeredAt > 0L && parsedTime > 0L && parsedTime < registeredAt) {
+                                return@mapNotNull null
+                            }
 
                             EmergencyRequest(
                                 id = id,
@@ -76,7 +90,8 @@ class EmergencyListener(private val context: Context) {
                                 responders = emptyList(),
                                 latitude = doc.getDouble("latitude"),
                                 longitude = doc.getDouble("longitude"),
-                                requesterId = doc.getString("userId") ?: doc.getString("requesterId") ?: ""
+                                requesterId = doc.getString("userId") ?: doc.getString("requesterId") ?: "",
+                                createdAtMillis = if (parsedTime > 0L) parsedTime else System.currentTimeMillis()
                             )
                         } catch (e: Exception) {
                             Log.w(tag, "Failed to parse emergency document ${doc.id}: ${e.message}")
@@ -113,11 +128,25 @@ class EmergencyListener(private val context: Context) {
                 }
 
                 if (snapshot != null) {
+                    val prefs = try {
+                        context.getSharedPreferences("bloodsync_prefs", Context.MODE_PRIVATE)
+                    } catch (_: Exception) { null }
+                    val registeredAt = prefs?.getLong("registered_at", 0L) ?: 0L
+
                     val parsed = snapshot.documents.mapNotNull { doc ->
                         try {
                             val id = doc.getString("id") ?: doc.id
                             val patient = doc.getString("patientName") ?: "Emergency Patient"
                             val hospital = doc.getString("hospitalName") ?: "Medical Center"
+
+                            val parsedTime = doc.getLong("createdAtMillis")
+                                ?: doc.getLong("timestamp")
+                                ?: doc.getString("requestedAt")?.toLongOrNull()
+                                ?: 0L
+
+                            if (registeredAt > 0L && parsedTime > 0L && parsedTime < registeredAt) {
+                                return@mapNotNull null
+                            }
 
                             EmergencyRequest(
                                 id = id,
@@ -143,7 +172,8 @@ class EmergencyListener(private val context: Context) {
                                 responders = emptyList(),
                                 latitude = doc.getDouble("latitude"),
                                 longitude = doc.getDouble("longitude"),
-                                requesterId = doc.getString("userId") ?: doc.getString("requesterId") ?: ""
+                                requesterId = doc.getString("userId") ?: doc.getString("requesterId") ?: "",
+                                createdAtMillis = if (parsedTime > 0L) parsedTime else System.currentTimeMillis()
                             )
                         } catch (_: Exception) { null }
                     }

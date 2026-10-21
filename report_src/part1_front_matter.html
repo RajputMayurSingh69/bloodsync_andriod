@@ -1,0 +1,319 @@
+<!-- PAGE 1: COVER PAGE -->
+<div class="cover-page">
+  <div class="cover-header-block">
+    <div class="cover-title">BloodSync</div>
+    <div class="cover-subtitle">A Project Report</div>
+  </div>
+  
+  <div class="cover-submitted-by-block">
+    <div class="cover-subby-hdr">Submitted By</div>
+    <div class="cover-students">
+      <div class="cover-student-name">Rajput Mayur Singh (E24040020100059)</div>
+      <div class="cover-student-name">Dhyey Mehul Thakar (E24040020100017)</div>
+      <div class="cover-student-name">Shahid Odheja (E24040020100046)</div>
+    </div>
+  </div>
+
+  <div class="cover-degree-block">
+    <div class="cover-req-text">Submitted in partial fulfilment of the requirements of the degree of</div>
+    <div class="cover-degree">BACHELOR OF COMPUTER APPLICATIONS</div>
+    <div class="cover-discipline">In Computer Science</div>
+    <div class="cover-guide" style="margin-top: 8px;">Project Guide: Asst. Prof. Prakash Lambha</div>
+  </div>
+
+  <div class="cover-org-section">
+    <div class="cover-org-label">Submitted to</div>
+    <img src="##SRK_LOGO##" class="cover-logo-img" alt="SRK Institute Logo" />
+    <div class="cover-org-name">SRK Institute of Management and Computer Education</div>
+    <div class="cover-org-location">Sapeda, Kachchh</div>
+  </div>
+
+  <div class="cover-org-section">
+    <div class="cover-org-label">Affiliated to</div>
+    <img src="##KSKV_LOGO##" class="cover-logo-img" alt="KSKV Kachchh University Logo" />
+    <div class="cover-org-name">Krantiguru Shyamji Krishna Verma Kachchh University</div>
+    <div class="cover-year">Academic Year: 2026–2027</div>
+  </div>
+</div>
+
+<!-- PAGE 2: ACKNOWLEDGEMENT -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">ACKNOWLEDGEMENT</span>
+    <span class="hdr-right">BCA Semester V (2026–2027)</span>
+  </div>
+
+  <div class="page-body">
+    <h1 class="ch-title">Acknowledgement</h1>
+
+    <p>The successful architecture, engineering, and deployment of the <strong>BloodSync</strong> mobile application has been an enriching, transformative academic journey. We take this opportunity to express our profound gratitude and indebtedness to all individuals and mentors who provided unwavering guidance, constructive critique, and continuous encouragement throughout this endeavor.</p>
+
+    <p>First and foremost, we express our deep and sincere gratitude to our esteemed Project Guide, <strong>Mr. Prakash Lambha</strong>, Assistant Professor, Department of Computer Applications. His invaluable technical mentorship, insightful recommendations during architecture design, rigorous code audits, and patient encouragement were instrumental in shaping this software from an initial concept into a robust, life-saving mobile platform.</p>
+
+    <p>We extend our heartfelt gratitude to the <strong>Head of Department</strong> and the dedicated faculty members of the Department of Computer Applications at <strong>SRK Institute of Management and Computer Education, Sapeda</strong>. The rigorous academic foundation, software engineering lab infrastructure, and constant academic facilitation provided by them enabled us to overcome complex technical hurdles in Android SDK and cloud database concurrency.</p>
+
+    <p>We also express our sincere thanks to the <strong>Principal</strong> of SRK Institute of Management and Computer Education for fostering an environment of technical innovation, academic rigor, and societal empathy, encouraging students to build technological solutions that address urgent real-world humanitarian challenges.</p>
+
+    <p>Special appreciation is due to the certified medical officers, blood bank administrative coordinators of the Kachchh district (including regional centers in Bhuj, Gandhidham, and Adipur), and voluntary blood donor communities who graciously spared their valuable time to provide domain insights on the WHO 90-day recovery interval, blood component preservation, and emergency communication bottlenecks.</p>
+
+    <p>Finally, we express our profound gratitude to our <strong>parents, families, and fellow student peers</strong> whose unconditional emotional support, patience, and constant motivation provided the vital drive to complete this project with unwavering diligence and technical excellence.</p>
+
+    <div style="margin-top: 30px; display: flex; justify-content: space-between; border-top: 1px solid #000000; padding-top: 16px;">
+      <div style="text-align: left;">
+        <div style="font-weight: bold; color: #000000;">Date: October 19, 2026</div>
+        <div style="font-size: 9.5pt; color: #000000;">Place: Sapeda, Kachchh, Gujarat</div>
+      </div>
+
+      <div style="text-align: right;">
+        <div style="font-weight: bold; color: #000000; font-size: 10.5pt; margin-bottom: 3px;">Project Team:</div>
+        <div style="font-size: 10pt; font-weight: bold; color: #000000;">Rajput Mayur Singh (E24040020100059)</div>
+        <div style="font-size: 10pt; font-weight: bold; color: #000000;">Dhyey Mehul Thakar (E24040020100017)</div>
+        <div style="font-size: 10pt; font-weight: bold; color: #000000;">Shahid Odheja (E24040020100046)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page ii</span>
+  </div>
+</div>
+
+<!-- PAGE 3: ABSTRACT -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">ABSTRACT & EXECUTIVE SUMMARY</span>
+    <span class="hdr-right">BCA Semester V (2026–2027)</span>
+  </div>
+
+  <div class="page-body">
+    <h1 class="ch-title">Abstract</h1>
+
+    <div class="callout" style="margin-bottom: 12px;">
+      <div class="callout-title">Project Summary Card</div>
+      <div style="font-size: 9.5pt; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; color: #000000;">
+        <div><strong>Title:</strong> BloodSync Android App</div>
+        <div><strong>Category:</strong> Emergency Healthcare & Blood Banking</div>
+        <div><strong>Language:</strong> 100% Kotlin (Jetpack Compose M3)</div>
+        <div><strong>Cloud Stack:</strong> Google Firebase & Node.js REST API</div>
+      </div>
+    </div>
+
+    <p>In emergency healthcare and trauma resuscitation, the <strong>"Golden Hour"</strong> dictates that timely blood transfusion is frequently the decisive parameter between life and death. Despite massive medical advances, the contemporary voluntary blood donation ecosystem in India—specifically within sprawling semi-urban and rural geographies like the Kachchh district of Gujarat—remains plagued by acute structural inefficiencies. Emergency blood requests continue to be broadcasted haphazardly via unverified social media forwards, static telephonic registries, and manual hospital ledgers. These outdated mechanisms suffer from catastrophic communication latency, zero geographic proximity filtering, widespread misinformation, donor fatigue, and an alarming failure to enforce clinical donor recovery standards.</p>
+
+    <p>To eliminate these life-threatening bottlenecks, <strong>BloodSync</strong> is architected and engineered as a modern, production-grade, humanitarian Android mobile application built with <strong>100% Kotlin</strong> and <strong>Jetpack Compose (Material Design 3)</strong>. The platform establishes a direct, real-time, bidirectional digital bridge connecting patients in critical need, voluntary blood donors, and licensed regional blood banks. Key architectural innovations engineered in BloodSync include:</p>
+
+    <ul>
+      <li><strong>24/7 Geolocation-Aware Emergency SOS System:</strong> Generates instant, high-priority emergency broadcasts specifying blood group, units, hospital address, and contact details, dispatched to nearby eligible donors via Firebase Cloud Messaging (FCM).</li>
+      <li><strong>Dual-Portal Authentication Infrastructure:</strong> Segregates voluntary donor registration (with automated Date of Birth validation and age computation) from licensed institutional blood bank authentication, enforcing role-based access control.</li>
+      <li><strong>Automated WHO 90-Day Medical Safety Enforcement:</strong> Algorithmic engine that dynamically locks donation scheduling prior to the mandatory World Health Organization 90-day whole blood recovery window, safeguarding donor hemoglobin and health.</li>
+      <li><strong>Direct WhatsApp Communication Bridge:</strong> Leverages deep-linked intent protocols to initiate 1-tap encrypted donor messaging and emergency chat sharing without exposing public telephonic numbers to scrapers.</li>
+      <li><strong>Digital Canvas Recognition Engine:</strong> Renders authenticatable, tamper-evident voluntary blood donation certificates featuring unique verification hashes.</li>
+    </ul>
+
+    <p>Operating in conjunction with Google Firebase Firestore, Realtime Database, and a Node.js defensive backend with rate limiting and automated TTL garbage collection, BloodSync delivers sub-second emergency broadcast dispatch, 100% offline-resilient local caching, and defensive cybersecurity hardening (ADB backup disabled, TLS strictly enforced, and ProGuard R8 bytecode obfuscation).</p>
+
+    <div class="note-box" style="margin-top: 10px;">
+      <strong>Keywords:</strong> Android Development, Kotlin, Jetpack Compose, Material 3, Firebase Firestore, Emergency SOS Radar, WHO Medical Safety Rules, Real-Time Healthcare Logistics, BloodSync.
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page iii</span>
+  </div>
+</div>
+
+<!-- PAGE 4: TABLE OF CONTENTS (PART 1) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">TABLE OF CONTENTS</span>
+    <span class="hdr-right">BCA Semester V (2026–2027)</span>
+  </div>
+
+  <div class="page-body">
+    <h1 class="ch-title">Table of Contents</h1>
+
+    <ul class="toc-list">
+      <li class="toc-item ch-level">
+        <span class="toc-name">Front Matter</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">Page</span>
+      </li>
+      <li class="toc-item sec-level"><span class="toc-name">Front Cover Page</span><span class="toc-dots"></span><span class="toc-page">i</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">Acknowledgement</span><span class="toc-dots"></span><span class="toc-page">ii</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">Abstract & Executive Summary</span><span class="toc-dots"></span><span class="toc-page">iii</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">Table of Contents</span><span class="toc-dots"></span><span class="toc-page">iv</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">List of Figures & List of Tables</span><span class="toc-dots"></span><span class="toc-page">v</span></li>
+
+      <li class="toc-item ch-level">
+        <span class="toc-name">Chapter 1: Introduction</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">1</span>
+      </li>
+      <li class="toc-item sec-level"><span class="toc-name">1.1 Evolution of Mobile Applications in Modern Healthcare</span><span class="toc-dots"></span><span class="toc-page">1</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">1.2 Purpose, Criticality & Need for BloodSync ("Golden Hour" Concept)</span><span class="toc-dots"></span><span class="toc-page">2</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">1.3 Project Scope, Boundaries & Target Stakeholders</span><span class="toc-dots"></span><span class="toc-page">3</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">1.4 Domain & Industry Analysis: The Blood Banking Ecosystem</span><span class="toc-dots"></span><span class="toc-page">4</span></li>
+
+      <li class="toc-item ch-level">
+        <span class="toc-name">Chapter 2: Objectives of the Project</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">5</span>
+      </li>
+      <li class="toc-item sec-level"><span class="toc-name">2.1 Primary Humanitarian & Life-Saving Goals</span><span class="toc-dots"></span><span class="toc-page">5</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">2.2 Technical & Architectural Engineering Objectives</span><span class="toc-dots"></span><span class="toc-page">6</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">2.3 Medical Safety, Ethical Compliance & Academic Learning Goals</span><span class="toc-dots"></span><span class="toc-page">7</span></li>
+
+      <li class="toc-item ch-level">
+        <span class="toc-name">Chapter 3: System Analysis</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">8</span>
+      </li>
+      <li class="toc-item sec-level"><span class="toc-name">3.1 Existing System Workflow & Manual Protocols</span><span class="toc-dots"></span><span class="toc-page">8</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">3.2 Critical Bottlenecks, Delays & Vulnerabilities of Current Methods</span><span class="toc-dots"></span><span class="toc-page">9</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">3.3 Proposed System Architecture: The BloodSync Cloud & Mobile Ecosystem</span><span class="toc-dots"></span><span class="toc-page">10</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">3.4 Comprehensive 4-Pillar Feasibility Study</span><span class="toc-dots"></span><span class="toc-page">11</span></li>
+      <li class="toc-item subsec-level"><span class="toc-name">3.4.1 Technical Feasibility</span><span class="toc-dots"></span><span class="toc-page">11</span></li>
+      <li class="toc-item subsec-level"><span class="toc-name">3.4.2 Operational & Usability Feasibility</span><span class="toc-dots"></span><span class="toc-page">11</span></li>
+      <li class="toc-item subsec-level"><span class="toc-name">3.4.3 Economic & Infrastructure Feasibility</span><span class="toc-dots"></span><span class="toc-page">11</span></li>
+      <li class="toc-item subsec-level"><span class="toc-name">3.4.4 Legal, Medical & Ethical Feasibility</span><span class="toc-dots"></span><span class="toc-page">11</span></li>
+
+      <li class="toc-item ch-level">
+        <span class="toc-name">Chapter 4: System Design</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">12</span>
+      </li>
+      <li class="toc-item sec-level"><span class="toc-name">4.1 High-Level Multi-Tier System Architecture</span><span class="toc-dots"></span><span class="toc-page">12</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">4.2 UML Diagrams (Use Case, Activity, Class, Sequence, State)</span><span class="toc-dots"></span><span class="toc-page">13</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">4.3 Data Flow Diagrams (DFD Level 0, Level 1, Level 2)</span><span class="toc-dots"></span><span class="toc-page">20</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">4.4 Entity-Relationship (ER) Diagram & Relational Mapping</span><span class="toc-dots"></span><span class="toc-page">21</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">4.5 Cloud Firestore Database Schema & Data Dictionaries</span><span class="toc-dots"></span><span class="toc-page">22</span></li>
+      <li class="toc-item sec-level"><span class="toc-name">4.6 UI/UX Design System, Color Tokens & Typography</span><span class="toc-dots"></span><span class="toc-page">23</span></li>
+    </ul>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page iv</span>
+  </div>
+</div>
+
+<!-- PAGE 5: TABLE OF CONTENTS (PART 2) & LIST OF FIGURES/TABLES -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">TABLE OF CONTENTS & LIST OF FIGURES</span>
+    <span class="hdr-right">BCA Semester V (2026–2027)</span>
+  </div>
+
+  <div class="page-body">
+    <ul class="toc-list" style="margin-bottom: 8px; font-size: 8.8pt;">
+      <li class="toc-item ch-level" style="margin-top: 4px; margin-bottom: 3px;">
+        <span class="toc-name">Chapter 5: System Requirements</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">24</span>
+      </li>
+      <li class="toc-item sec-level" style="margin-bottom: 3px;"><span class="toc-name">5.1 Hardware Requirements (Development, Testing & Client Devices)</span><span class="toc-dots"></span><span class="toc-page">24</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 3px;"><span class="toc-name">5.2 Software Requirements (Android Studio, Kotlin, Jetpack Compose, Firebase)</span><span class="toc-dots"></span><span class="toc-page">25</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 3px;"><span class="toc-name">5.3 Network, Security & Cloud Infrastructure Requirements</span><span class="toc-dots"></span><span class="toc-page">26</span></li>
+
+      <li class="toc-item ch-level" style="margin-top: 4px; margin-bottom: 3px;">
+        <span class="toc-name">Chapter 6: Implementation</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">27</span>
+      </li>
+      <li class="toc-item sec-level" style="margin-bottom: 3px;"><span class="toc-name">6.1 Development Methodology & Iterative Version Roadmap (v1.0 to v3.6.3)</span><span class="toc-dots"></span><span class="toc-page">27</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 3px;"><span class="toc-name">6.2 Architectural Implementation: MVI/MVVM & Clean Architecture</span><span class="toc-dots"></span><span class="toc-page">28</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 3px;"><span class="toc-name">6.3 In-Depth Module Implementation & Production Kotlin Code Snippets</span><span class="toc-dots"></span><span class="toc-page">29</span></li>
+
+      <li class="toc-item ch-level" style="margin-top: 4px; margin-bottom: 3px;">
+        <span class="toc-name">Chapter 7: Testing & Quality Assurance</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">39</span>
+      </li>
+      <li class="toc-item sec-level" style="margin-bottom: 3px;"><span class="toc-name">7.1 QA Strategy, Test Levels & Verification Framework</span><span class="toc-dots"></span><span class="toc-page">39</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 3px;"><span class="toc-name">7.2 Unit, Integration & Cloud Synchronization Testing</span><span class="toc-dots"></span><span class="toc-page">40</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 3px;"><span class="toc-name">7.3 Master Test Cases & Execution Results Table (32+ Test Cases)</span><span class="toc-dots"></span><span class="toc-page">42</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 3px;"><span class="toc-name">7.4 Cross-Device Compatibility, Security & Performance Benchmarks</span><span class="toc-dots"></span><span class="toc-page">45</span></li>
+
+      <li class="toc-item ch-level" style="margin-top: 4px; margin-bottom: 3px;">
+        <span class="toc-name">Chapter 8: Screen Shots & Visual Interface Walkthrough</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">46</span>
+      </li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">8.1 Production Architecture & Visual Inspection Protocol</span><span class="toc-dots"></span><span class="toc-page">46</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">8.2 Screen Shot 1: Firebase Cloud Authentication & Web Email Verification</span><span class="toc-dots"></span><span class="toc-page">47</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">8.3 Screen Shot 2: Blood Bank Portal — Central Command & Dispatch</span><span class="toc-dots"></span><span class="toc-page">54</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">8.4 Screen Shot 3: Institutional Dual Authentication & Sign In Gateway</span><span class="toc-dots"></span><span class="toc-page">61</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">8.5 Screen Shot 4: Real-Time In-App Emergency & Appointment Notifications</span><span class="toc-dots"></span><span class="toc-page">68</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">8.6 Screen Shot 5: Individual Donor Registration & Demographic Verification</span><span class="toc-dots"></span><span class="toc-page">75</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">8.7 Screen Shot 6: Verified Donation Record & Clinical Vitals Inspection Modal</span><span class="toc-dots"></span><span class="toc-page">78</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">8.8 Screen Shot 7: Live SOS Emergency Dispatch Radar & Real-Time Tracking</span><span class="toc-dots"></span><span class="toc-page">81</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">8.9 Screen Shot 8: Inbound Emergency Blood Request Modal & High-Priority Alert</span><span class="toc-dots"></span><span class="toc-page">84</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">8.10 Screen Shots Summary & Subsystem Verification Matrix</span><span class="toc-dots"></span><span class="toc-page">87</span></li>
+
+      <li class="toc-item ch-level" style="margin-top: 4px; margin-bottom: 3px;">
+        <span class="toc-name">Chapter 9: Output and Results</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">88</span>
+      </li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">9.1 Visual Screen Walkthrough & UI Layout Breakdown</span><span class="toc-dots"></span><span class="toc-page">88</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">9.2 End-to-End Operational Journey Demonstration (Emergency Workflow)</span><span class="toc-dots"></span><span class="toc-page">90</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">9.3 Objectives Verification & Accomplishment Matrix</span><span class="toc-dots"></span><span class="toc-page">91</span></li>
+
+      <li class="toc-item ch-level" style="margin-top: 4px; margin-bottom: 3px;">
+        <span class="toc-name">Chapter 10: Conclusion & Future Scope</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">92</span>
+      </li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">10.1 Project Summary & Core Technical Achievements</span><span class="toc-dots"></span><span class="toc-page">92</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">10.2 Key Learning Outcomes & Technical Competencies Gained</span><span class="toc-dots"></span><span class="toc-page">93</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">10.3 Future Scope & Long-Term Roadmap (AI Demand Forecasting & Drones)</span><span class="toc-dots"></span><span class="toc-page">94</span></li>
+
+      <li class="toc-item ch-level" style="margin-top: 4px; margin-bottom: 3px;">
+        <span class="toc-name">Chapter 11: References & Bibliography</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">95</span>
+      </li>
+
+      <li class="toc-item ch-level" style="margin-top: 4px; margin-bottom: 3px;">
+        <span class="toc-name">Annexure</span>
+        <span class="toc-dots"></span>
+        <span class="toc-page">96</span>
+      </li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">Annexure A: Team Roles & Responsibilities Matrix</span><span class="toc-dots"></span><span class="toc-page">96</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">Annexure B: Project Schedule & Phase-Wise Gantt Chart</span><span class="toc-dots"></span><span class="toc-page">97</span></li>
+      <li class="toc-item sec-level" style="margin-bottom: 2px;"><span class="toc-name">Annexure C: GitHub Repository, APK Releases & Build Artifacts</span><span class="toc-dots"></span><span class="toc-page">98</span></li>
+    </ul>
+
+    <div style="border-top: 1px solid #000000; padding-top: 4px; margin-top: 4px;">
+      <h3 style="font-size: 9.5pt; font-weight: bold; color: #000000; margin-bottom: 2px;">List of Key Figures</h3>
+      <div style="font-size: 8pt; color: #000000; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px;">
+        <div>• Fig 4.1: High-Level System Architecture (p. 12)</div>
+        <div>• Fig 4.2: UML Use Case Diagram (p. 13)</div>
+        <div>• Fig 4.3: Activity Diagram — Emergency SOS (p. 14)</div>
+        <div>• Fig 4.4: Activity Diagram — Bank Booking (p. 15)</div>
+        <div>• Fig 4.5: UML Class Diagram (p. 16)</div>
+        <div>• Fig 4.6: Sequence Diagram — SOS Alert (p. 17)</div>
+        <div>• Fig 4.7: Sequence Diagram — Bank Auth (p. 18)</div>
+        <div>• Fig 4.8: State Machine Diagram (p. 19)</div>
+        <div>• Fig 4.9: DFD Level 0, Level 1 & Level 2 (p. 20)</div>
+        <div>• Fig 4.10: Entity-Relationship Diagram (p. 21)</div>
+        <div>• Fig 8.1: Firebase Email Verification Gateway (p. 47)</div>
+        <div>• Fig 8.2: Blood Bank Command & Dispatch Hub (p. 54)</div>
+        <div>• Fig 8.3: Institutional Dual Authentication Portal (p. 61)</div>
+        <div>• Fig 8.4: Notifications & Real-Time Alerts Screen (p. 68)</div>
+        <div>• Fig 8.5: Individual Donor Registration Portal (p. 75)</div>
+        <div>• Fig 8.6: Verified Donation Record & Clinical Vitals (p. 78)</div>
+        <div>• Fig 8.7: Live SOS Emergency Radar Tracking (p. 81)</div>
+        <div>• Fig 8.8: Inbound Emergency Blood Request Modal (p. 84)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page v</span>
+  </div>
+</div>
+

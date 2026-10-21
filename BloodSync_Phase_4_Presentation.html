@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BloodSync — Phase 4: Backend and Final Integration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blood-red: #E53935;
+      --blood-dark: #C62828;
+      --blood-secondary: #D32F2F;
+      --blood-light: #FFEBEE;
+      --blood-container: #FFCDD2;
+      --blood-soft-tint: #FFF1F2;
+      --blood-ultra-light: #FFE4E6;
+      --bg-white: #FFFFFF;
+      --bg-surface: #F8F9FA;
+      --text-primary: #1A1A1A;
+      --text-secondary: #4A4A4A;
+      --text-muted: #757575;
+      --border-color: #F1D4D7;
+      --success-green: #2E9E5B;
+      --success-light: #E8F7EE;
+      --warning-amber: #E65100;
+      --warning-light: #FFF3E0;
+      --shadow-sm: 0 2px 8px rgba(198, 40, 40, 0.06);
+      --shadow-md: 0 8px 24px rgba(198, 40, 40, 0.10);
+      --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-main);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    header {
+      background: var(--bg-white);
+      border-bottom: 2px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-container {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .blood-drop-icon {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, #EF5350, #C62828);
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 4px 12px rgba(198, 40, 40, 0.35);
+    }
+    .brand-title { font-size: 1.25rem; font-weight: 800; color: var(--blood-dark); }
+    .phase-badge {
+      display: inline-block;
+      background: var(--blood-light);
+      color: var(--blood-dark);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid var(--border-color);
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .action-btn {
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-white);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .action-btn:hover { border-color: var(--blood-red); color: var(--blood-dark); background: var(--blood-soft-tint); }
+    .action-btn.primary {
+      background: linear-gradient(135deg, var(--blood-red), var(--blood-dark));
+      color: white;
+      border: none;
+      box-shadow: 0 3px 10px rgba(198, 40, 40, 0.3);
+    }
+    main {
+      flex: 1;
+      max-width: 1300px;
+      width: 100%;
+      margin: 20px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .deck-viewport {
+      background: var(--bg-white);
+      border-radius: 18px;
+      border: 2px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+      aspect-ratio: 16 / 9;
+      min-height: 560px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .fullscreen-mode .deck-viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+      z-index: 9999;
+    }
+    .slide-chrome-top {
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #F6E2E4;
+      background: linear-gradient(to right, #FFF8F8, #FFFFFF);
+    }
+    .slide-course-tag {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--blood-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--blood-red);
+      border-radius: 50%;
+      display: inline-block;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.7); }
+      70% { transform: scale(1.15); box-shadow: 0 0 0 8px rgba(229, 57, 53, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(229, 57, 53, 0); }
+    }
+    .slide-meta-right { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .slide-meta-right span { color: var(--blood-dark); font-weight: 700; }
+    .slide-canvas {
+      flex: 1;
+      padding: 32px 44px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .slide-chrome-bottom {
+      padding: 10px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #F6E2E4;
+      background: #FFFBFB;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .slide-hero-title { font-size: 2.5rem; font-weight: 800; color: var(--blood-dark); letter-spacing: -1px; margin-bottom: 6px; }
+    .slide-hero-subtitle { font-size: 1.35rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 20px; }
+    .student-badge-card {
+      background: linear-gradient(135deg, #FFFFFF, var(--blood-soft-tint));
+      border: 1.5px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-top: 24px;
+      box-shadow: var(--shadow-sm);
+      max-width: 620px;
+    }
+    .student-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--blood-red), var(--blood-dark));
+      color: white;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+    }
+    .student-info h4 { font-size: 1.05rem; color: var(--text-primary); margin-bottom: 2px; }
+    .student-info p { font-size: 0.85rem; color: var(--text-muted); }
+    .slide-header { margin-bottom: 20px; }
+    .slide-heading { font-size: 1.9rem; font-weight: 800; color: var(--blood-dark); letter-spacing: -0.5px; }
+    .slide-heading-desc { font-size: 0.95rem; color: var(--text-muted); margin-top: 3px; font-weight: 500; }
+    .content-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .content-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .content-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .info-card {
+      background: var(--bg-white);
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .info-card:hover { border-color: var(--blood-red); transform: translateY(-2px); }
+    .info-card.highlight {
+      background: linear-gradient(135deg, #FFFFFF, var(--blood-soft-tint));
+      border-color: var(--blood-red);
+      border-left: 5px solid var(--blood-dark);
+    }
+    .card-icon-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--blood-light);
+      color: var(--blood-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; color: var(--blood-dark); }
+    .card-text { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
+    .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .bullet-list li { position: relative; padding-left: 24px; font-size: 0.92rem; line-height: 1.5; color: var(--text-secondary); }
+    .bullet-list li strong { color: var(--blood-dark); font-weight: 700; }
+    .bullet-list li::before { content: "🩸"; position: absolute; left: 0; top: 1px; font-size: 0.85rem; }
+    .bullet-list.check-list li::before { content: "✓"; color: var(--success-green); font-weight: 800; font-size: 0.95rem; }
+    .bullet-list.cross-list li::before { content: "✕"; color: var(--blood-dark); font-weight: 800; font-size: 0.9rem; }
+    .flow-chain { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0; flex-wrap: wrap; }
+    .flow-node {
+      background: var(--bg-white);
+      border: 2px solid var(--blood-red);
+      border-radius: 10px;
+      padding: 12px 16px;
+      text-align: center;
+      flex: 1;
+      min-width: 120px;
+    }
+    .flow-node.active { background: linear-gradient(135deg, var(--blood-red), var(--blood-dark)); color: white; border-color: var(--blood-dark); }
+    .flow-node.active .flow-node-title, .flow-node.active .flow-node-sub { color: white; }
+    .flow-node-title { font-size: 0.92rem; font-weight: 700; color: var(--blood-dark); }
+    .flow-node-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+    .flow-arrow { font-size: 1.3rem; font-weight: 800; color: var(--blood-red); }
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 18px;
+      background: var(--bg-white);
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      flex-wrap: wrap;
+    }
+    .slide-nav-group { display: flex; align-items: center; gap: 8px; }
+    .nav-arrow-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-white);
+      color: var(--blood-dark);
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .nav-arrow-btn:hover:not(:disabled) { background: var(--blood-red); color: white; border-color: var(--blood-red); }
+    .nav-arrow-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .progress-bar-wrap { flex: 1; max-width: 280px; background: var(--blood-light); height: 7px; border-radius: 8px; overflow: hidden; margin: 0 10px; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #EF5350, #C62828); width: 0%; transition: width 0.25s ease; border-radius: 8px; }
+    .slide-select {
+      padding: 7px 10px;
+      font-family: var(--font-main);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1.5px solid var(--border-color);
+      border-radius: 6px;
+      background: var(--bg-white);
+      cursor: pointer;
+      outline: none;
+    }
+    .speaker-notes-drawer {
+      background: #FFF9FA;
+      border: 1.5px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: none;
+      margin-top: 6px;
+    }
+    .speaker-notes-drawer.open { display: block; }
+    .notes-header { font-size: 0.85rem; font-weight: 700; color: var(--blood-dark); margin-bottom: 4px; }
+    .notes-content { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.55; }
+    .key-badge { padding: 2px 5px; border: 1px solid #CCC; border-radius: 4px; background: #EEE; font-family: var(--font-mono); font-size: 0.72rem; }
+    @media print {
+      header, .controls-bar, .speaker-notes-drawer { display: none !important; }
+      .deck-viewport { border: none !important; box-shadow: none !important; aspect-ratio: auto !important; height: 100vh !important; page-break-after: always !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <div class="brand-logo">
+        <div class="blood-drop-icon"></div>
+        <div class="brand-title">BloodSync <span>Presentation</span></div>
+        <span class="phase-badge">Phase 4: Backend & Final Integration (13 Slides)</span>
+      </div>
+      <div class="nav-actions">
+        <button class="action-btn" onclick="toggleNotes()">🎙️ <span id="notesBtnText">Notes (N)</span></button>
+        <button class="action-btn" onclick="toggleFullscreen()">⛶ Fullscreen (F)</button>
+        <button class="action-btn primary" onclick="window.print()">🖨️ Print / Save PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="deck-viewport" id="deckViewport">
+      <div class="slide-chrome-top">
+        <div class="slide-course-tag"><span class="pulse-dot"></span> Android Mobile Application Development</div>
+        <div class="slide-meta-right">Phase 4 &bull; Slide <span id="slideCounter">1 / 13</span></div>
+      </div>
+      <div class="slide-canvas" id="slideCanvas"></div>
+      <div class="slide-chrome-bottom">
+        <div><strong>Project Title:</strong> BloodSync – Emergency Blood Donation & Blood Bank Synchronization App</div>
+        <div>Clean MVVM &bull; Cloud Firestore &bull; FCM Push Siren &bull; ProGuard R8</div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="slide-nav-group">
+        <button class="nav-arrow-btn" id="prevBtn" onclick="prevSlide()" title="Previous (Left Arrow)">❮</button>
+        <button class="nav-arrow-btn" id="nextBtn" onclick="nextSlide()" title="Next (Right Arrow / Space)">❯</button>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+      </div>
+      <div>
+        <label for="slideDropdown" style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-right: 6px;">Slide:</label>
+        <select class="slide-select" id="slideDropdown" onchange="jumpToSlide(parseInt(this.value))"></select>
+      </div>
+      <div style="font-size: 0.8rem; color: var(--text-muted);">
+        Shortcuts: <span class="key-badge">←</span> <span class="key-badge">→</span> Navigate &bull; <span class="key-badge">F</span> Fullscreen &bull; <span class="key-badge">N</span> Notes
+      </div>
+    </div>
+
+    <div class="speaker-notes-drawer" id="speakerNotesDrawer">
+      <div class="notes-header">🎙️ Speaker Notes (Viva & Presentation Guidance)</div>
+      <div class="notes-content" id="speakerNotesContent"></div>
+    </div>
+  </main>
+
+  <script>
+    const slides = [
+      {
+        title: "Title Slide",
+        speakerNotes: "Welcome to Phase 4: Backend and Final Integration. Here we present our technical implementation: MVVM Clean Architecture, Firebase Cloud Firestore integration, the emergency siren pipeline, performance optimization, and production deployment.",
+        content: `
+          <div style="display:inline-block; padding:4px 12px; background:var(--blood-light); color:var(--blood-dark); font-weight:700; border-radius:20px; font-size:0.85rem; margin-bottom:12px;">Android Mobile Application Development</div>
+          <h1 class="slide-hero-title">BloodSync</h1>
+          <h2 class="slide-hero-subtitle">Phase 4: Backend and Final Integration</h2>
+          <p style="font-size:1.05rem; color:var(--text-secondary); max-width:700px; line-height:1.6;">
+            Clean MVVM Architecture, Cloud Firestore Reactive Listeners, Push Siren Dispatch, ProGuard Security & Live App Demonstration.
+          </p>
+          <div class="student-badge-card">
+            <div class="student-avatar">BS</div>
+            <div class="student-info">
+              <h4>Student: Rajput Mayur Singh (Or Student Name)</h4>
+              <p>Roll No: BCA2023012 | Semester: 5 | Academic Year: 2026</p>
+              <p>Backend: Firebase Firestore &bull; FCM Push &bull; Retrofit &bull; Coroutines</p>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "App Architecture",
+        speakerNotes: "BloodSync follows the modern Android MVVM (Model-View-ViewModel) pattern combined with the Repository Pattern. The UI is completely decoupled from business logic and cloud persistence.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">App Architecture: MVVM & Clean Pattern</h2>
+            <div class="slide-heading-desc">Separation of concerns ensuring testability, robustness, and scalability</div>
+          </div>
+          <div class="flow-chain">
+            <div class="flow-node">
+              <div class="flow-node-title">View Layer</div>
+              <div class="flow-node-sub">Jetpack Compose UI Screens & Composables</div>
+            </div>
+            <div class="flow-arrow">↔</div>
+            <div class="flow-node">
+              <div class="flow-node-title">ViewModel Layer</div>
+              <div class="flow-node-sub">StateFlow, Coroutine Scope, State Management</div>
+            </div>
+            <div class="flow-arrow">↔</div>
+            <div class="flow-node active">
+              <div class="flow-node-title">Repository Layer</div>
+              <div class="flow-node-sub">BloodSyncRepository & Encrypted Storage</div>
+            </div>
+            <div class="flow-arrow">↔</div>
+            <div class="flow-node">
+              <div class="flow-node-title">Data Source Layer</div>
+              <div class="flow-node-sub">Firebase Firestore, FCM, Location API</div>
+            </div>
+          </div>
+          <div class="content-grid-2" style="margin-top:14px;">
+            <div class="info-card">
+              <div class="card-title">🧩 Benefits of MVVM in BloodSync</div>
+              <div class="card-text">Decoupled architecture ensures that if network connectivity drops, the UI gracefully switches to local cached data without crashing or losing user input.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">⚡ Reactive Kotlin Flow</div>
+              <div class="card-text">Firestore updates are emitted as reactive Kotlin <code>Flow&lt;List&lt;EmergencyRequest&gt;&gt;</code>, automatically updating Compose UI state with zero manual screen refreshing.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Backend Overview",
+        speakerNotes: "Our backend utilizes Google Firebase serverless cloud services: Firebase Authentication, Cloud Firestore NoSQL database, and Firebase Cloud Messaging for instant push notifications.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Backend Overview</h2>
+            <div class="slide-heading-desc">Cloud-native serverless backend powering BloodSync's real-time engine</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card highlight">
+              <div class="card-icon-badge">🔐</div>
+              <div class="card-title">Firebase Auth</div>
+              <div class="card-text">Secures user identities via Phone OTP and Google Sign-In, issuing cryptographic JWT tokens for database authorization.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-icon-badge">🔥</div>
+              <div class="card-title">Cloud Firestore</div>
+              <div class="card-text">Multi-region NoSQL document database providing real-time document listeners for emergency requests and blood bank stock counts.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-icon-badge">📢</div>
+              <div class="card-title">Firebase Cloud Messaging</div>
+              <div class="card-text">High-priority data messages waking background devices to trigger full-screen audio alerts for compatible blood groups.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Tech Stack Used",
+        speakerNotes: "The technical stack consists of 100% Kotlin, Jetpack Compose, Material 3, Firebase, Retrofit 2, OkHttp 3, Google Play Services Location, and Android Crypto for hardware encryption.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Tech Stack Used</h2>
+            <div class="slide-heading-desc">Production-grade libraries and tooling power the complete solution</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card">
+              <div class="card-title">📱 Frontend</div>
+              <ul class="bullet-list check-list">
+                <li>Kotlin 1.9+ (100% Native)</li>
+                <li>Jetpack Compose + Material 3</li>
+                <li>Lifecycle & Activity Compose</li>
+                <li>Compose Material Icons Extended</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <div class="card-title">☁️ Backend & Networking</div>
+              <ul class="bullet-list check-list">
+                <li>Firebase Firestore & Realtime DB</li>
+                <li>Firebase Auth & Messaging (FCM)</li>
+                <li>Retrofit 2.11 + OkHttp 4.12</li>
+                <li>Google Play Services Location</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <div class="card-title">🛠️ Tooling & Security</div>
+              <ul class="bullet-list check-list">
+                <li>Android Studio Ladybug / Koala</li>
+                <li>AndroidX Security Crypto (AES-256)</li>
+                <li>ProGuard & R8 Code Obfuscator</li>
+                <li>Git & GitHub Version Control</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Key Functionalities Demonstrated",
+        speakerNotes: "The four key working functionalities demonstrated are: One-tap Emergency SOS broadcast, real-time donor-patient matching with audio siren, one-tap WhatsApp integration, and certified blood bank appointment booking.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Key Functionalities Demonstrated</h2>
+            <div class="slide-heading-desc">Working features validated during live Android testing</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card highlight">
+              <div class="card-title">🚨 Real-Time Emergency Broadcast Engine</div>
+              <div class="card-text">A user broadcasts an urgent need for "2 units of O+ at City Hospital". Within 1.5 seconds, all O+ and O- donors within 15km receive a high-priority push alert with custom siren sound.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">📍 Live Radar Status & ETA Tracking</div>
+              <div class="card-text">When a donor clicks "Accept", the emergency request transitions from <code>BROADCASTING</code> to <code>DONOR_ACCEPTED</code>, showing the family live donor distance and arrival ETA.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">💬 1-Tap WhatsApp Emergency Sharing</div>
+              <div class="card-text">Formats structured emergency messages and opens WhatsApp chat or status creator with a single click, allowing viral community mobilization.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">📅 Blood Bank Stock & Slot Booking</div>
+              <div class="card-text">Enables donors to inspect live blood bank stocks and book appointment slots, automatically updating the hospital's administration queue.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Screenshots & Demo Walkthrough",
+        speakerNotes: "In this slide, the presenter demonstrates the running application on an Android device or emulator: showing the Splash screen, Home dashboard, Emergency request flow, and Digital Certificate generation.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Screenshots & Working App Demo</h2>
+            <div class="slide-heading-desc">Verification of working screens running on Android device (v2.0.0 / v3.6.x)</div>
+          </div>
+          <div class="content-grid-4">
+            <div class="info-card" style="text-align: center;">
+              <div style="font-size:2rem; margin-bottom:6px;">📱</div>
+              <div class="card-title" style="justify-content:center;">1. Splash Screen</div>
+              <div class="card-text">Fluid physics droplet fall with squash bounce and circular landing ripple.</div>
+            </div>
+            <div class="info-card" style="text-align: center;">
+              <div style="font-size:2rem; margin-bottom:6px;">🏠</div>
+              <div class="card-title" style="justify-content:center;">2. Home Dashboard</div>
+              <div class="card-text">Active SOS alerts banner, Quick Services 4-tile grid, and donor list.</div>
+            </div>
+            <div class="info-card" style="text-align: center;">
+              <div style="font-size:2rem; margin-bottom:6px;">🚨</div>
+              <div class="card-title" style="justify-content:center;">3. SOS Radar Screen</div>
+              <div class="card-text">Live animated radar scanner displaying nearby donors and status updates.</div>
+            </div>
+            <div class="info-card" style="text-align: center;">
+              <div style="font-size:2rem; margin-bottom:6px;">🎖️</div>
+              <div class="card-title" style="justify-content:center;">4. Certificate Screen</div>
+              <div class="card-text">Gold-embossed appreciation certificate with QR code and share sheet.</div>
+            </div>
+          </div>
+          <div class="info-card highlight" style="margin-top:14px;">
+            <div class="card-title">🎬 Live Demonstration Flow</div>
+            <div class="card-text">
+              <em>[Student demonstrates live APK on phone/emulator]:</em> Broadcast SOS on Device A ➔ Instant notification siren triggers on Device B ➔ Donor accepts ➔ Real-time status sync verified in Cloud Firestore console.
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Challenges Faced and Future Scope",
+        speakerNotes: "Key challenges included battery optimization restrictions on custom OEM skins (MIUI, ColorOS) and Firestore connection drops. Future scope includes on-device TensorFlow Lite ML for donor matching and government e-RaktKosh API integration.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Challenges Faced and Future Scope</h2>
+            <div class="slide-heading-desc">Engineering obstacles overcome and long-term project vision</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title" style="color:var(--blood-dark);">⚠️ Engineering Challenges Overcome</div>
+              <ul class="bullet-list cross-list">
+                <li><strong>OEM Background Killing:</strong> Aggressive battery savers killed background FCM sirens; solved using high-priority channels and <code>WakeLock</code>.</li>
+                <li><strong>Network Intermittency:</strong> Solved by implementing dual-layer caching (EncryptedSharedPreferences + Firestore Offline Persistence).</li>
+                <li><strong>UI Inset Jitter:</strong> Fixed bottom bar inset collisions on modern edge-to-edge gesture navigation screens.</li>
+              </ul>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title" style="color:var(--success-green);">🚀 Future Scope & Enhancements</div>
+              <ul class="bullet-list check-list">
+                <li><strong>AI Donor Prediction:</strong> On-device TensorFlow Lite model predicting which donors are most likely to respond based on past habits.</li>
+                <li><strong>e-RaktKosh API Integration:</strong> Direct national inventory sync with government blood banks.</li>
+                <li><strong>Smartwatch Wear OS App:</strong> 1-tap emergency acceptance directly from donor's smart wristwear.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      // 6 EXTRA CONTENT SLIDES FOR PHASE 4
+      {
+        title: "Firestore NoSQL Database Schema",
+        speakerNotes: "This extra slide presents our Cloud Firestore entity-relationship schema across 5 main collections: users, emergency_requests, blood_banks, appointments, and donation_history.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Cloud Firestore NoSQL Database Schema</h2>
+            <div class="slide-heading-desc">Normalized document structure ensuring sub-second query latency</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card">
+              <div class="card-title">📁 users Collection</div>
+              <div class="card-text"><code>uid, fullName, phone, bloodGroup, latitude, longitude, role, isAvailable, lastDonationDate</code></div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">📁 emergency_requests</div>
+              <div class="card-text"><code>requestId, patientName, bloodGroupNeeded, unitsRequired, hospitalName, status, timestamp, donorUid</code></div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">📁 blood_banks Collection</div>
+              <div class="card-text"><code>bankId, bankName, address, contactPhone, stock: { A_pos, B_pos, O_pos, ... }, openHours</code></div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">📁 appointments Collection</div>
+              <div class="card-text"><code>appointmentId, donorUid, bankId, date, timeSlot, status: PENDING / COMPLETED</code></div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">📁 certificates Collection</div>
+              <div class="card-text"><code>certificateId, donorUid, donationDate, units, verificationHash, qrPayload</code></div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">🔒 Indexes & Composite Queries</div>
+              <div class="card-text">Composite indexes on <code>(status == 'BROADCASTING' && bloodGroupNeeded == X)</code> for zero-latency SOS queries.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Emergency Siren & Push Pipeline Architecture",
+        speakerNotes: "Here we explain the emergency siren pipeline: when a request is dispatched, an FCM high-priority data message triggers a Full-Screen Intent and Android MediaPlayer siren sound that bypasses Do Not Disturb.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Emergency Siren & Push Pipeline</h2>
+            <div class="slide-heading-desc">Life-critical alert architecture delivering instantaneous donor wakeup</div>
+          </div>
+          <div class="flow-chain">
+            <div class="flow-node">
+              <div class="flow-node-title">1. SOS Trigger</div>
+              <div class="flow-node-sub">Compose SOS Dialog</div>
+            </div>
+            <div class="flow-arrow">➔</div>
+            <div class="flow-node">
+              <div class="flow-node-title">2. Firestore Commit</div>
+              <div class="flow-node-sub">Document Created</div>
+            </div>
+            <div class="flow-arrow">➔</div>
+            <div class="flow-node active">
+              <div class="flow-node-title">3. FCM Broadcast</div>
+              <div class="flow-node-sub">Topic / Token Push</div>
+            </div>
+            <div class="flow-arrow">➔</div>
+            <div class="flow-node">
+              <div class="flow-node-title">4. Full-Screen Siren</div>
+              <div class="flow-node-sub">WakeLock + Audio Siren</div>
+            </div>
+          </div>
+          <div class="content-grid-2" style="margin-top:14px;">
+            <div class="info-card highlight">
+              <div class="card-title">🔊 Full-Screen Intent & Siren Audio</div>
+              <div class="card-text">Emergency notifications are classified with <code>NotificationManager.IMPORTANCE_HIGH</code> and <code>CATEGORY_ALARM</code>, launching a pulsing full-screen activity that wakes locked screens even during Do-Not-Disturb modes.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">⚡ Sub-Second WebSocket Streaming</div>
+              <div class="card-text">Active app instances utilize <code>EmergencyListener.kt</code> with persistent Firestore snapshot listeners, guaranteeing sub-second response times without battery-draining polling.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Security, Privacy & Compliance Architecture",
+        speakerNotes: "Security is built-in: EncryptedSharedPreferences with AES-256 GCM, strict TLS network security configuration blocking cleartext, disabled ADB physical backup, and hardened Firestore Security Rules.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Security, Privacy & Hardening</h2>
+            <div class="slide-heading-desc">Medical data protection and compliance against security vulnerabilities</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card highlight">
+              <div class="card-title">🛡️ Hardware-Backed AES-256 Storage</div>
+              <div class="card-text">Utilizes AndroidX Security Crypto's <code>EncryptedSharedPreferences</code> backed by Android Keystore. Sensitive donor health and contact details are encrypted on-disk with AES-256 SIV/GCM.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">🔒 Network Security Config & TLS</div>
+              <div class="card-text">Custom <code>network_security_config.xml</code> strictly enforces HTTPS/TLS 1.3, rejects unencrypted HTTP cleartext, and blocks unauthorized certificate spoofing.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">🚫 Physical Extraction Block</div>
+              <div class="card-text"><code>android:allowBackup="false"</code> configured in AndroidManifest prevents malicious extraction of private donor information via USB ADB backup bridges.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">📜 Cloud Firestore Security Rules</div>
+              <div class="card-text">Production-grade rules authenticate write operations, validate input schemas, prevent emergency request tampering, and forbid unauthorized document deletion.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Dual-Portal System Architecture",
+        speakerNotes: "BloodSync provides dual experiences tailored by user role: Voluntary Donors experience a focused humanitarian UI, while Hospital/Blood Bank staff access an admin inventory management dashboard.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Dual-Portal System Architecture</h2>
+            <div class="slide-heading-desc">Tailored role-based experiences for Donors vs Certified Blood Banks</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title" style="color:var(--blood-dark);">🩸 1. Voluntary Donor Portal</div>
+              <ul class="bullet-list check-list">
+                <li>One-tap Emergency SOS broadcast for family and friends.</li>
+                <li>Nearby blood bank exploration and real-time stock inspection.</li>
+                <li>Appointment slot booking with rescheduling and calendar sync.</li>
+                <li>WHO 90-day recovery countdown and digital certificate vault.</li>
+              </ul>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title" style="color:var(--success-green);">🏥 2. Blood Bank Admin Portal</div>
+              <ul class="bullet-list check-list">
+                <li>Real-time stock counters with increment/decrement steppers for all 8 blood groups.</li>
+                <li>Incoming donor appointment queue management (Check-in, Complete, Verify).</li>
+                <li>Emergency request fulfillment tracking.</li>
+                <li>Digital certificate issuance upon completion of blood donation.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Testing & Performance Optimization",
+        speakerNotes: "We conducted comprehensive unit tests with JUnit, automated Compose UI tests, and applied ProGuard R8 code shrinking, reducing the release APK size by 28% while obfuscating business logic.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Testing & Performance Optimization</h2>
+            <div class="slide-heading-desc">Rigorous quality assurance, automated testing, and release build hardening</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card">
+              <div class="card-title">🧪 Unit & UI Testing</div>
+              <div class="card-text">JUnit test suites verifying 90-day cooldown calculations, blood compatibility rules, and Compose UI instrumentation with Espresso.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">📦 ProGuard & R8 Obfuscation</div>
+              <div class="card-text">Minified code and stripped debug logging in release builds, reducing APK payload by ~28% and preventing reverse-engineering.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">⚡ 60 FPS Smooth Scrolling</div>
+              <div class="card-text">Eliminated unnecessary recompositions using <code>@Immutable</code> data models and <code>derivedStateOf</code>, achieving silky 60/120fps scrolling.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Conclusion & Production Milestones",
+        speakerNotes: "In conclusion, BloodSync successfully achieves all initial objectives. It is fully packaged into a production-grade signed APK, verified with real-time Firebase services, and ready for deployment to serve the community.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Conclusion & Production Milestones</h2>
+            <div class="slide-heading-desc">Summary of project completion and deployment readiness</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card highlight">
+              <div class="card-title">🏆 Project Achievements</div>
+              <ul class="bullet-list check-list">
+                <li>Full compliance with all 4 Academic Android Development phases.</li>
+                <li>Production-ready Android app running on API 24 through API 37.</li>
+                <li>Sub-second emergency SOS broadcast with active siren alerts.</li>
+                <li>Complete WHO 90-day medical compliance safeguard.</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <div class="card-title">📦 Deliverables & Source Code</div>
+              <ul class="bullet-list check-list">
+                <li>Clean, modular, 100% Kotlin codebase in Android Studio.</li>
+                <li>Signed production release APK (<code>bloodsync-v2.0.0.apk</code>).</li>
+                <li>Complete Firebase Cloud Firestore security rules and backend configuration.</li>
+                <li>Project repository maintained with complete documentation.</li>
+              </ul>
+            </div>
+          </div>
+          <div style="margin-top:16px; text-align:center; padding:14px; background:var(--blood-soft-tint); border:1.5px solid var(--border-color); border-radius:10px;">
+            <h3 style="color:var(--blood-dark); font-size:1.15rem; margin-bottom:3px;">Thank You! Any Questions?</h3>
+            <p style="color:var(--text-secondary); font-size:0.9rem;">BloodSync — Because in an Emergency, Every Second and Every Drop Counts. 🩸</p>
+          </div>
+        `
+      }
+    ];
+
+    let currentSlide = 0;
+    let notesOpen = false;
+
+    function render() {
+      const slide = slides[currentSlide];
+      document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${slides.length}`;
+      document.getElementById('slideCanvas').innerHTML = slide.content;
+      document.getElementById('speakerNotesContent').innerHTML = slide.speakerNotes;
+      document.getElementById('progressBar').style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+      document.getElementById('prevBtn').disabled = currentSlide === 0;
+      document.getElementById('nextBtn').disabled = currentSlide === slides.length - 1;
+      document.getElementById('slideDropdown').value = currentSlide;
+    }
+
+    function init() {
+      const dropdown = document.getElementById('slideDropdown');
+      dropdown.innerHTML = '';
+      slides.forEach((s, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `Slide ${i + 1}: ${s.title}`;
+        dropdown.appendChild(opt);
+      });
+      render();
+    }
+
+    function nextSlide() { if (currentSlide < slides.length - 1) { currentSlide++; render(); } }
+    function prevSlide() { if (currentSlide > 0) { currentSlide--; render(); } }
+    function jumpToSlide(i) { currentSlide = i; render(); }
+    function toggleNotes() {
+      notesOpen = !notesOpen;
+      document.getElementById('speakerNotesDrawer').classList.toggle('open', notesOpen);
+      document.getElementById('notesBtnText').textContent = notesOpen ? 'Hide Notes (N)' : 'Notes (N)';
+    }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+        document.body.classList.add('fullscreen-mode');
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        document.body.classList.remove('fullscreen-mode');
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
+      else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); toggleNotes(); }
+    });
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -125,6 +126,11 @@ fun AuthScreen(
     var resetMessage by remember { mutableStateOf<String?>(null) }
     var isSendingReset by remember { mutableStateOf(false) }
 
+    // Google Sign-In registration popup state
+    var showRegistrationRequiredDialog by remember { mutableStateOf(false) }
+    var pendingGoogleEmail by remember { mutableStateOf("") }
+    var pendingGoogleName by remember { mutableStateOf("") }
+
     // Location detection for donors
     LaunchedEffect(Unit) {
         if (LocationHelper.hasLocationPermission(context)) {
@@ -173,13 +179,66 @@ fun AuthScreen(
                     val credential = GoogleAuthProvider.getCredential(idToken, null)
                     FirebaseAuth.getInstance().signInWithCredential(credential)
                         .addOnCompleteListener { authTask ->
-                            isLoading = false
-                            repository.loginWithGoogleAccount(displayName, email)
-                            onLoginSuccess()
+                            val firebaseUid = FirebaseAuth.getInstance().currentUser?.uid
+                            repository.verifyAndLoginGoogleDonor(
+                                displayName = displayName,
+                                email = email,
+                                firebaseUid = firebaseUid,
+                                isSignInMode = !isUserRegisterMode,
+                                onSuccess = {
+                                    isLoading = false
+                                    onLoginSuccess()
+                                },
+                                onNotRegistered = {
+                                    isLoading = false
+                                    try {
+                                        googleSignInClient?.signOut()
+                                    } catch (_: Exception) {}
+                                    pendingGoogleEmail = email
+                                    pendingGoogleName = displayName
+                                    if (isUserRegisterMode) {
+                                        showRegistrationRequiredDialog = true
+                                    } else {
+                                        errorMessage = "This Gmail is not registered. Please create an account and register first before signing in."
+                                        android.widget.Toast.makeText(context, "This Gmail is not registered. Please create an account and register first before signing in.", android.widget.Toast.LENGTH_LONG).show()
+                                    }
+                                },
+                                onError = { err ->
+                                    isLoading = false
+                                    errorMessage = err
+                                }
+                            )
                         }
                 } else {
-                    repository.loginWithGoogleAccount(displayName, email)
-                    onLoginSuccess()
+                    isLoading = true
+                    repository.verifyAndLoginGoogleDonor(
+                        displayName = displayName,
+                        email = email,
+                        firebaseUid = null,
+                        isSignInMode = !isUserRegisterMode,
+                        onSuccess = {
+                            isLoading = false
+                            onLoginSuccess()
+                        },
+                        onNotRegistered = {
+                            isLoading = false
+                            try {
+                                googleSignInClient?.signOut()
+                            } catch (_: Exception) {}
+                            pendingGoogleEmail = email
+                            pendingGoogleName = displayName
+                            if (isUserRegisterMode) {
+                                showRegistrationRequiredDialog = true
+                            } else {
+                                errorMessage = "This Gmail is not registered. Please create an account and register first before signing in."
+                                android.widget.Toast.makeText(context, "This Gmail is not registered. Please create an account and register first before signing in.", android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        },
+                        onError = { err ->
+                            isLoading = false
+                            errorMessage = err
+                        }
+                    )
                 }
             } else {
                 errorMessage = "Google sign-in was not completed."
@@ -187,10 +246,10 @@ fun AuthScreen(
         } catch (e: ApiException) {
             isLoading = false
             when (e.statusCode) {
-                10 -> errorMessage = "Developer Error (Code 10): SHA-1 fingerprint Firebase Console me register karein."
-                12500 -> errorMessage = "Sign-in failed (Code 12500): Firebase Console update karein."
+                10 -> errorMessage = "Developer Error (Code 10): Please register your SHA-1 fingerprint in Firebase Console."
+                12500 -> errorMessage = "Sign-in failed (Code 12500): Please check your Google Play Services configuration."
                 12501, 16 -> { /* Cancelled silently */ }
-                7 -> errorMessage = "Network error (Code 7): Internet connection check karein."
+                7 -> errorMessage = "Network error (Code 7): Please check your internet connection."
                 else -> errorMessage = "Google Sign-In error (${e.statusCode}): ${e.localizedMessage ?: "Failed"}"
             }
         } catch (e: Exception) {
@@ -1772,6 +1831,120 @@ fun AuthScreen(
             dismissButton = {
                 TextButton(onClick = { showForgotPasswordDialog = false }) {
                     Text("Close", color = appColors.textSecondary)
+                }
+            },
+            containerColor = appColors.surface,
+            shape = RoundedCornerShape(24.dp)
+        )
+    }
+
+    // STRICT REQUIREMENT: Registration Details Required Popup Dialog for Direct Google Login Attempts
+    if (showRegistrationRequiredDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showRegistrationRequiredDialog = false
+                selectedPortal = AuthPortalRole.USER
+                isUserRegisterMode = true
+                if (pendingGoogleName.isNotBlank() && fullName.isBlank()) {
+                    fullName = pendingGoogleName
+                }
+                if (pendingGoogleEmail.isNotBlank() && userEmailInput.isBlank()) {
+                    userEmailInput = pendingGoogleEmail
+                }
+            },
+            icon = {
+                Surface(
+                    color = appColors.redLight,
+                    shape = CircleShape,
+                    modifier = Modifier.size(56.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.PersonAdd,
+                            contentDescription = null,
+                            tint = BloodRedPrimary,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                }
+            },
+            title = {
+                Text(
+                    text = "Please Fill Up Details First",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 18.sp,
+                    color = appColors.textPrimary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        color = appColors.redLight,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, BloodRedPrimary.copy(alpha = 0.25f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Please fill up the details first on the registration page before signing in with Google.",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = BloodRedPrimary,
+                            lineHeight = 20.sp,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                    Text(
+                        text = "Direct Google Sign-In is only available for registered donors. Since you are a new donor, please complete your registration by filling up your Blood Group, Date of Birth, Phone Number, and City first.",
+                        fontSize = 12.5.sp,
+                        color = appColors.textSecondary,
+                        lineHeight = 18.sp
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showRegistrationRequiredDialog = false
+                        selectedPortal = AuthPortalRole.USER
+                        isUserRegisterMode = true
+                        if (pendingGoogleName.isNotBlank() && fullName.isBlank()) {
+                            fullName = pendingGoogleName
+                        }
+                        if (pendingGoogleEmail.isNotBlank() && userEmailInput.isBlank()) {
+                            userEmailInput = pendingGoogleEmail
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = BloodRedPrimary),
+                    shape = RoundedCornerShape(50.dp),
+                    modifier = Modifier.height(44.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.EditNote,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Please Fill Up Details First",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showRegistrationRequiredDialog = false
+                    }
+                ) {
+                    Text(text = "Cancel", color = appColors.textMuted, fontWeight = FontWeight.Medium)
                 }
             },
             containerColor = appColors.surface,

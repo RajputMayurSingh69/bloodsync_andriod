@@ -147,9 +147,16 @@ fun BloodSyncApp(
                 SplashScreen(
                     onSplashComplete = {
                         val firebaseUser = repository.firebaseService.getFirebaseAuth()?.currentUser
-                        val isLoggedIn = repository.isUserLoggedIn.value || (firebaseUser != null)
-                        if (isLoggedIn && !repository.isUserLoggedIn.value) {
-                            repository.setLoggedIn(true)
+                        val isFirebaseUserLoggedIn = firebaseUser != null && !firebaseUser.isAnonymous
+                        val profile = repository.userProfile.value
+                        val isProfileComplete = if (profile.role == "blood_bank") {
+                            profile.licenseNumber.isNotBlank() || profile.name.isNotBlank()
+                        } else {
+                            profile.bloodGroup.isNotBlank() && profile.phone.isNotBlank() && profile.name != "Google Donor"
+                        }
+                        val isLoggedIn = repository.isUserLoggedIn.value && isProfileComplete && (firebaseUser == null || isFirebaseUserLoggedIn)
+                        if (!isLoggedIn && repository.isUserLoggedIn.value) {
+                            repository.setLoggedIn(false)
                         }
                         currentScreen = if (isLoggedIn) Screen.Main else Screen.Auth
                     }

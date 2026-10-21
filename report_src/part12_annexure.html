@@ -1,0 +1,267 @@
+<!-- PAGE 96: ANNEXURE A (PAGE 1 OF 3) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">ANNEXURE A: TEAM ROLES & RESPONSIBILITIES</span>
+    <span class="hdr-right">Division of Technical Contributions</span>
+  </div>
+
+  <div class="page-body">
+    <h1 class="ch-title"> Annexure A: Team Roles & Responsibilities Matrix</h1>
+
+    <p>The development of the <strong>BloodSync</strong> platform was executed through a highly synchronized collaborative team effort among three students of <strong>BCA Semester V</strong> at <strong>SRK Institute of Management and Computer Education, Sapeda</strong>. The division of technical responsibilities and individual contributions is detailed below:</p>
+
+    <div class="diagram-grid" style="grid-template-columns: 1fr; gap: 8px; margin: 12px 0;">
+      <!-- Rajput Mayur Singh -->
+      <div class="diagram-card" style="border-left: 4px solid #000000;">
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <div class="diagram-card-title">1. Rajput Mayur Singh (Enrollment No: E24040020100059)</div>
+          <span class="badge-pill">Lead Architect & Backend (40%)</span>
+        </div>
+        <p style="font-size: 8.4pt; margin: 4px 0;">• <strong>Core Architectural Design:</strong> Formulated Clean Architecture and MVI/MVVM reactive state pipeline using Kotlin StateFlow and Coroutines.<br/>
+        • <strong>Cloud & Database Engineering:</strong> Configured Google Firebase Firestore, snapshot listeners, atomic batch writes, and Node.js REST API.<br/>
+        • <strong>Authentication & Security Hardening:</strong> Implemented In-App Dual Authentication Portals (Donor vs Blood Bank), bcrypt hashing, JWT issuance, ADB backup blocking, TLS enforcement, and R8 ProGuard obfuscation.<br/>
+        • <strong>Clinical Algorithms:</strong> Engineered the <code>DonationCooldownHelper.kt</code> engine enforcing the WHO 90-day medical recovery window.</p>
+      </div>
+
+      <!-- Dhyey Mehul Thakar -->
+      <div class="diagram-card" style="border-left: 4px solid #000000;">
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <div class="diagram-card-title">2. Dhyey Mehul Thakar (Enrollment No: E24040020100017)</div>
+          <span class="badge-blue">UI/UX Specialist & Frontend (30%)</span>
+        </div>
+        <p style="font-size: 8.4pt; margin: 4px 0;">• <strong>Declarative UI Implementation:</strong> Developed 12+ Jetpack Compose screens adhering to Material Design 3 guidelines.<br/>
+        • <strong>Animation & Ergonomics:</strong> Implemented the physics-based blood drop splash gravity animation and smooth keyboard insets management (<code>imePadding</code>).<br/>
+        • <strong>External Integration:</strong> Engineered the 1-tap encrypted WhatsApp deep-link intent generator and pre-filled emergency sharing templates.<br/>
+        • <strong>Navigation & Dialogs:</strong> Built the hierarchical Navigation Compose graph and smart back exit confirmation dialog.</p>
+      </div>
+
+      <!-- Shahid Odheja -->
+      <div class="diagram-card" style="border-left: 4px solid #000000;">
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <div class="diagram-card-title">3. Shahid Odheja (Enrollment No: E24040020100046)</div>
+          <span class="badge-pass">QA Lead & Canvas Graphics (30%)</span>
+        </div>
+        <p style="font-size: 8.4pt; margin: 4px 0;">• <strong>Quality Assurance & Testing:</strong> Authored 32+ master test cases; executed unit tests via JUnit 5/MockK and physical multi-OEM compatibility audits.<br/>
+        • <strong>Canvas Graphics Engine:</strong> Engineered the Android Canvas bitmap rendering engine for tamper-evident Appreciation Certificates with SHA-256 verification.<br/>
+        • <strong>Database Modeling:</strong> Formulated Entity-Relationship (ER) diagrams, data dictionaries, and composite indexes for Firestore.<br/>
+        • <strong>Documentation & Compliance:</strong> Audited medical guidelines (WHO/NBTC) and compiled project documentation.</p>
+      </div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Development Phase</th>
+          <th>Lead Contributor</th>
+          <th>Supporting Engineers</th>
+          <th>Deliverable Artifact</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Architecture & Cloud</strong></td>
+          <td>Rajput Mayur Singh</td>
+          <td>Dhyey Thakar, Shahid Odheja</td>
+          <td>Repository SSOT & Firebase Sync Service</td>
+        </tr>
+        <tr>
+          <td><strong>UI/UX & Animation</strong></td>
+          <td>Dhyey Mehul Thakar</td>
+          <td>Rajput Mayur Singh</td>
+          <td>12 Jetpack Compose Screens & Splash Drop</td>
+        </tr>
+        <tr>
+          <td><strong>Testing & Verification</strong></td>
+          <td>Shahid Odheja</td>
+          <td>Rajput Singh, Dhyey Thakar</td>
+          <td>32 Test Cases & Physical Device Matrix</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 96</span>
+  </div>
+</div>
+
+<!-- PAGE 97: ANNEXURE B (PAGE 2 OF 3) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">ANNEXURE B: PROJECT TIMELINE & GANTT CHART</span>
+    <span class="hdr-right">12-Week Agile Development Schedule</span>
+  </div>
+
+  <div class="page-body">
+    <h1 class="ch-title"> Annexure B: Project Timeline & Gantt Chart</h1>
+
+    <p>The project was executed across a 12-week timeline from August 2026 to October 2026, structured into six sequential Agile engineering phases:</p>
+
+    <div class="diagram-container">
+      <div class="diagram-header">Fig B.1: BloodSync Phase-Wise Project Schedule & Milestone Progression</div>
+      
+      <table class="data-table" style="font-size: 8.2pt;">
+        <thead>
+          <tr>
+            <th style="width: 25%;">Phase & Activity</th>
+            <th style="width: 6%;">W1</th>
+            <th style="width: 6%;">W2</th>
+            <th style="width: 6%;">W3</th>
+            <th style="width: 6%;">W4</th>
+            <th style="width: 6%;">W5</th>
+            <th style="width: 6%;">W6</th>
+            <th style="width: 6%;">W7</th>
+            <th style="width: 6%;">W8</th>
+            <th style="width: 6%;">W9</th>
+            <th style="width: 6%;">W10</th>
+            <th style="width: 6%;">W11</th>
+            <th style="width: 6%;">W12</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Phase 1: Requirements & Study</strong></td>
+            <td style="background: #FFFFFF; text-align: center;">■</td>
+            <td style="background: #FFFFFF; text-align: center;">■</td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+          <tr>
+            <td><strong>Phase 2: System & UI Design</strong></td>
+            <td></td><td></td>
+            <td style="background: #FFFFFF; text-align: center;">■</td>
+            <td style="background: #FFFFFF; text-align: center;">■</td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+          <tr>
+            <td><strong>Phase 3: Core Android & Compose</strong></td>
+            <td></td><td></td><td></td><td></td>
+            <td style="background: #FFFFFF; text-align: center;">■</td>
+            <td style="background: #FFFFFF; text-align: center;">■</td>
+            <td style="background: #FFFFFF; text-align: center;">■</td>
+            <td></td><td></td><td></td><td></td><td></td>
+          </tr>
+          <tr>
+            <td><strong>Phase 4: Firebase & Cloud Backend</strong></td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+            <td style="background: #FFFFFF; text-align: center;">■</td>
+            <td style="background: #FFFFFF; text-align: center;">■</td>
+            <td></td><td></td><td></td>
+          </tr>
+          <tr>
+            <td><strong>Phase 5: Testing & Hardening</strong></td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+            <td style="background: #FFFFFF; text-align: center;">■</td>
+            <td style="background: #FFFFFF; text-align: center;">■</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td><strong>Phase 6: Deployment & Report</strong></td>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+            <td style="text-align: center; font-weight: 700;">■</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="subsec-title" style="margin-top: 10px;">Phase Milestones & Deliverables Summary</h3>
+    <ul>
+      <li><strong>Weeks 1–2 (Requirements & Clinical Feasibility):</strong> Interviewed regional blood banks in Bhuj; analyzed WHO 90-day recovery standards; formulated System Requirements Specification (SRS).</li>
+      <li><strong>Weeks 3–4 (System Design & Prototyping):</strong> Constructed UML diagrams (Use Case, Activity, Class, Sequence), DFDs, ER schema, and Material Design 3 design system tokens.</li>
+      <li><strong>Weeks 5–7 (Core Jetpack Compose Implementation):</strong> Developed 12+ screens in 100% Kotlin, physics-based splash drop animation, soft-keyboard scrolling resilience, and WhatsApp intent bridge.</li>
+      <li><strong>Weeks 8–9 (Cloud Backend & Security Hardening):</strong> Integrated Firebase Firestore, FCM, Dual Auth Portals, Node.js rate limiters, and ProGuard R8 bytecode obfuscation.</li>
+      <li><strong>Weeks 10–11 (Testing & Quality Assurance):</strong> Executed 32+ master test cases, physical multi-OEM device profiling (Samsung, Pixel, Xiaomi), and LeakCanary heap audits.</li>
+      <li><strong>Week 12 (Release Deployment & Dissertation):</strong> Assembled release APK (v3.6.3), verified SHA-256 checksums, and compiled the comprehensive project dissertation.</li>
+    </ul>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 97</span>
+  </div>
+</div>
+
+<!-- PAGE 98: ANNEXURE C (PAGE 3 OF 3) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">ANNEXURE C: REPOSITORY & BUILD ARTIFACTS</span>
+    <span class="hdr-right">Project Repository & Installation</span>
+  </div>
+
+  <div class="page-body">
+    <h1 class="ch-title">Annexure C: Project Repository & Installation Guide</h1>
+
+    <h2 class="sec-title">C.1 Official GitHub Repository & Source Code Details</h2>
+    <div class="diagram-card" style="margin-bottom: 10px;">
+      <div style="font-size: 9.5pt;">
+        <strong>Repository URL:</strong> <a href="https://github.com/RajputMayurSingh69/bloodsync_andriod">https://github.com/RajputMayurSingh69/bloodsync_andriod</a><br/>
+        <strong>Primary Authors:</strong> Rajput Mayur Singh, Dhyey Mehul Thakar, Shahid Odheja<br/>
+        <strong>Programming Language:</strong> Kotlin 100% (Android Client) | JavaScript (Node.js Backend)<br/>
+        <strong>Default Branch:</strong> <code>main</code> (Production Releases) | <code>development</code> (Sprint Branches)
+      </div>
+    </div>
+
+    <h2 class="sec-title">C.2 Key Compiled Build Artifacts & Release APKs</h2>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Release APK Name</th>
+          <th>Version</th>
+          <th>File Size</th>
+          <th>Key Production Feature</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>BloodSync-v3.6.3-BhujBloodBanks.apk</code></td>
+          <td>v3.6.3 (Latest)</td>
+          <td>26.8 MB</td>
+          <td>Bhuj & Gandhidham certified blood banks; production release.</td>
+        </tr>
+        <tr>
+          <td><code>BloodSync-v3.5.0-DOB-ResetAuth-Fixed.apk</code></td>
+          <td>v3.5.0</td>
+          <td>26.8 MB</td>
+          <td>Native DOB Calendar picker & auto age calculation logic.</td>
+        </tr>
+        <tr>
+          <td><code>BloodSync-v3.4.0-DualPortal-BankAuth.apk</code></td>
+          <td>v3.4.0</td>
+          <td>25.5 MB</td>
+          <td>In-App Dual Authentication Portals (User vs Blood Bank).</td>
+        </tr>
+        <tr>
+          <td><code>BloodSync-v3.3.0-Scroll-DonorUI-Fixed.apk</code></td>
+          <td>v3.3.0</td>
+          <td>25.3 MB</td>
+          <td>Keyboard scroll fix via <code>imePadding()</code>; phone icon removed.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 class="sec-title">C.3 Installation & Execution Instructions via Android Debug Bridge (ADB)</h2>
+    <div class="code-title">Command Line Execution (PowerShell / Terminal)</div>
+    <div class="code-block">
+# Step 1: Connect physical Android smartphone with USB Debugging enabled
+adb devices
+
+# Step 2: Install latest production BloodSync release APK
+adb install -r BloodSync-v3.6.3-BhujBloodBanks.apk
+
+# Step 3: Launch BloodSync directly via Android Activity Manager
+adb shell am start -n com.bloodsync/.MainActivity
+    </div>
+
+    <div class="info-box" style="margin-top: 10px;">
+      <strong>System Permissions Requested:</strong><br/>
+      • <code>ACCESS_FINE_LOCATION</code> / <code>ACCESS_COARSE_LOCATION</code> (For real-time proximity radar matching)<br/>
+      • <code>INTERNET</code> / <code>ACCESS_NETWORK_STATE</code> (For Firebase Firestore cloud synchronization)<br/>
+      • <code>POST_NOTIFICATIONS</code> (For high-priority emergency blood SOS alerts on Android 13+)
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 98</span>
+  </div>
+</div>

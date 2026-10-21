@@ -1,6 +1,8 @@
 package com.bloodsync.ui.screens.notifications
 
 import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,9 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.bloodsync.data.model.AppNotification
 import com.bloodsync.data.model.NotificationType
 import com.bloodsync.data.repository.BloodSyncRepository
@@ -38,23 +42,42 @@ fun NotificationCenterScreen(
     onBackClick: () -> Unit,
     onNavigateToTarget: (targetScreen: String, targetId: String?) -> Unit
 ) {
+    val context = LocalContext.current
     val appColors = BloodSyncTheme.colors
     val notifications = repository.notifications
     val unreadCount by repository.unreadNotificationCount
 
+    val hasNotificationPermission = remember(context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
+
+    val sharedPrefs = remember(context) { context.getSharedPreferences("bloodsync_prefs", Context.MODE_PRIVATE) }
+    var isBannerDismissed by remember { mutableStateOf(sharedPrefs.getBoolean("push_alert_banner_dismissed", false)) }
+
     var selectedFilter by remember { mutableStateOf<NotificationType?>(null) }
-    var showPermissionBanner by remember { mutableStateOf(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) }
+    var showPermissionBanner by remember(hasNotificationPermission, isBannerDismissed) {
+        mutableStateOf(!hasNotificationPermission && !isBannerDismissed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         showPermissionBanner = false
+        isBannerDismissed = true
+        sharedPrefs.edit().putBoolean("push_alert_banner_dismissed", true).apply()
         if (isGranted) {
-            repository.postNotification(
-                title = "🔔 Push Notifications Enabled",
-                message = "You will now receive urgent emergency blood requests and appointment reminders.",
-                type = NotificationType.SYSTEM
-            )
+            val alreadyNotified = notifications.any { it.title.contains("Push Notifications Enabled", ignoreCase = true) }
+            if (!alreadyNotified) {
+                repository.postNotification(
+                    title = "🔔 Push Notifications Enabled",
+                    message = "You will now receive urgent emergency blood requests and appointment reminders.",
+                    type = NotificationType.SYSTEM
+                )
+            }
         }
     }
 
@@ -139,19 +162,42 @@ fun NotificationCenterScreen(
                             }
                         }
 
-                        Button(
-                            onClick = {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                } else {
-                                    showPermissionBanner = false
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = BloodRedPrimary),
-                            shape = RoundedCornerShape(50.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text("Allow", fontSize = 12.sp, color = MedicalWhite, fontWeight = FontWeight.Bold)
+                            Button(
+                                onClick = {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        showPermissionBanner = false
+                                        isBannerDismissed = true
+                                        sharedPrefs.edit().putBoolean("push_alert_banner_dismissed", true).apply()
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = BloodRedPrimary),
+                                shape = RoundedCornerShape(50.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+                            ) {
+                                Text("Allow", fontSize = 12.sp, color = MedicalWhite, fontWeight = FontWeight.Bold)
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    showPermissionBanner = false
+                                    isBannerDismissed = true
+                                    sharedPrefs.edit().putBoolean("push_alert_banner_dismissed", true).apply()
+                                },
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Dismiss",
+                                    tint = BloodRedPrimary.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }

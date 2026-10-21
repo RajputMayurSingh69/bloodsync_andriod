@@ -41,5 +41,6 @@ data class EmergencyRequest(
     val responders: List<EmergencyResponder> = emptyList(),
     val latitude: Double? = null,
     val longitude: Double? = null,
-    val requesterId: String = ""
+    val requesterId: String = "",
+    val createdAtMillis: Long = System.currentTimeMillis()
 )

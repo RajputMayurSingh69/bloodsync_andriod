@@ -99,6 +99,21 @@ object NotificationHelper {
         type: NotificationType,
         extras: Map<String, String> = emptyMap()
     ) {
+        // Emergency siren notifications are strictly for Blood Banks; regular users should never receive them
+        if (type == NotificationType.EMERGENCY) {
+            val prefs = try {
+                context.getSharedPreferences("bloodsync_prefs", Context.MODE_PRIVATE)
+            } catch (_: Exception) { null }
+            val profileJson = prefs?.getString("user_profile_json", null)
+            val role = try {
+                if (!profileJson.isNullOrBlank()) org.json.JSONObject(profileJson).optString("role", "user") else "user"
+            } catch (_: Exception) { "user" }
+            if (role != "blood_bank") {
+                android.util.Log.d("NotificationHelper", "Suppressing emergency system notification because active user is not blood_bank ($role)")
+                return
+            }
+        }
+
         // If Android 13+, check POST_NOTIFICATIONS
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ActivityCompat.checkSelfPermission(

@@ -13,6 +13,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import org.json.JSONObject
 
 /**
  * Service to handle incoming Firebase Cloud Messaging (FCM) push notifications
@@ -53,18 +54,29 @@ class BloodSyncFirebaseMessagingService : FirebaseMessagingService() {
         val data = remoteMessage.data
         val notification = remoteMessage.notification
 
-        // Extract emergency identity — intentionally NOT filtered by local userId
-        val requestId = data["requestId"] ?: ""
-        Log.d(tag, "Emergency requestId from FCM payload: \"$requestId\"")
+        val prefs = applicationContext.getSharedPreferences("bloodsync_prefs", Context.MODE_PRIVATE)
+        val isLoggedIn = prefs.getBoolean("is_logged_in", false)
+        val registeredAt = prefs.getLong("registered_at", 0L)
+        val profileJson = prefs.getString("user_profile_json", null)
+        val userRole = try {
+            if (!profileJson.isNullOrBlank()) JSONObject(profileJson).optString("role", "user") else "user"
+        } catch (_: Exception) { "user" }
+        val currentUserId = try {
+            if (!profileJson.isNullOrBlank()) JSONObject(profileJson).optString("id", "") else ""
+        } catch (_: Exception) { "" }
 
-        val title = notification?.title
-            ?: data["title"]
-            ?: "🚨 Emergency Blood Alert!"
+        // Drop messages if user is not currently logged in
+        if (!isLoggedIn) {
+            Log.d(tag, "Ignoring FCM message because user is not logged in")
+            return
+        }
 
-        val body = notification?.body
-            ?: data["body"]
-            ?: data["message"]
-            ?: "Urgent blood request broadcast in your area. Tap to view details."
+        // Drop messages created or sent before registration
+        val sentTime = remoteMessage.sentTime
+        if (registeredAt > 0L && sentTime > 0L && sentTime < registeredAt) {
+            Log.d(tag, "Ignoring past FCM message sent before registration")
+            return
+        }
 
         val typeStr = data["type"] ?: "EMERGENCY"
         val notificationType = try {
@@ -73,11 +85,44 @@ class BloodSyncFirebaseMessagingService : FirebaseMessagingService() {
             NotificationType.EMERGENCY
         }
 
+        val requestId = data["requestId"] ?: ""
+        val requesterId = data["userId"] ?: data["requesterId"] ?: ""
+        val recipientId = data["recipientId"] ?: ""
+
+        // RULE: Incoming Emergency SOS broadcast sirens and alerts are STRICTLY for Blood Banks.
+        // Regular users (donors/patients) in User Portal must NEVER receive incoming SOS alerts or sirens!
+        if (notificationType == NotificationType.EMERGENCY) {
+            if (userRole != "blood_bank") {
+                Log.d(tag, "Dropping incoming EMERGENCY broadcast FCM message because user is not blood_bank ($userRole)")
+                return
+            }
+            if (currentUserId.isNotBlank() && requesterId == currentUserId) {
+                Log.d(tag, "Dropping self-created emergency alert for blood bank")
+                return
+            }
+        }
+
+        // For targeted non-emergency notifications (e.g. accepted, cancelled, appointment reminders),
+        // ensure the message is meant for this user if a recipientId is specified.
+        if (recipientId.isNotBlank() && currentUserId.isNotBlank() && recipientId != currentUserId) {
+            Log.d(tag, "Ignoring FCM notification targeted for recipient: $recipientId (current: $currentUserId)")
+            return
+        }
+
+        val title = notification?.title
+            ?: data["title"]
+            ?: if (notificationType == NotificationType.EMERGENCY) "🚨 Emergency Blood Alert!" else "BloodSync Notification"
+
+        val body = notification?.body
+            ?: data["body"]
+            ?: data["message"]
+            ?: if (notificationType == NotificationType.EMERGENCY) "Urgent blood request broadcast in your area. Tap to view details." else "You have an update."
+
         // Each unique emergency gets its own system notification slot via requestId hash
         val notificationId = if (requestId.isNotBlank()) requestId.hashCode() else System.currentTimeMillis().toInt()
 
-        // If this is an emergency request, trigger EmergencyAlertManager for background siren & state
-        if (notificationType == NotificationType.EMERGENCY || requestId.isNotBlank()) {
+        // If this is an emergency request, trigger EmergencyAlertManager ONLY for Blood Bank portal
+        if (userRole == "blood_bank" && (notificationType == NotificationType.EMERGENCY || requestId.isNotBlank())) {
             val emergencyReq = EmergencyRequest(
                 id = requestId.ifBlank { "emg_" + System.currentTimeMillis() },
                 patientName = data["patient"] ?: data["patientName"] ?: "Emergency Patient",
@@ -98,7 +143,7 @@ class BloodSyncFirebaseMessagingService : FirebaseMessagingService() {
                 responders = emptyList(),
                 latitude = data["emergencyLat"]?.toDoubleOrNull(),
                 longitude = data["emergencyLon"]?.toDoubleOrNull(),
-                requesterId = data["userId"] ?: data["requesterId"] ?: ""
+                requesterId = requesterId
             )
 
             EmergencyAlertManager.onNewEmergencyArrived(

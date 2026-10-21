@@ -29,6 +29,18 @@ enum class ThemeMode {
 
 class BloodSyncRepository(private val context: Context) {
 
+    companion object {
+        val DEFAULT_CENTRAL_BLOOD_BANK = BloodBank(
+            id = "bb_central",
+            name = "Central Blood Bank",
+            address = "District Hospital Campus, Sector 12",
+            distanceKm = 1.5,
+            openHours = "24/7 Operations",
+            phone = "+91 98250 12345",
+            bloodStockStatus = "Adequate Stock: All Types"
+        )
+    }
+
     // Hardware-backed EncryptedSharedPreferences with reliable fallback to standard SharedPreferences
     private val fallbackPrefs: SharedPreferences = context.getSharedPreferences("bloodsync_prefs", Context.MODE_PRIVATE)
     private val prefs: SharedPreferences = try {
@@ -83,7 +95,20 @@ class BloodSyncRepository(private val context: Context) {
     val healthRecord: State<HealthRecord> = _healthRecord
 
     private val _appointments = mutableStateListOf<Appointment>()
-    val appointments: List<Appointment> get() = _appointments.toList()
+    val appointments: List<Appointment>
+        get() {
+            val registeredAt = _userProfile.value.registeredAt.takeIf { it > 0L }
+                ?: prefs.getLong("registered_at_${_userProfile.value.id}", 0L).takeIf { it > 0L }
+                ?: fallbackPrefs.getLong("registered_at_${_userProfile.value.id}", 0L).takeIf { it > 0L }
+                ?: prefs.getLong("registered_at", 0L).takeIf { it > 0L }
+                ?: fallbackPrefs.getLong("registered_at", 0L)
+            if (registeredAt <= 0L) return _appointments.toList()
+            return _appointments.filter { apt ->
+                if (apt.createdAtMillis in 1 until registeredAt) false
+                else if (apt.createdAtMillis == 0L) false
+                else true
+            }
+        }
 
 
     private val _bloodBanks = mutableStateListOf<BloodBank>()
@@ -140,6 +165,11 @@ class BloodSyncRepository(private val context: Context) {
 
         // Setup real-time Firebase listeners to sync with server
         setupFirebaseSync()
+
+        // Re-attach listeners when Firebase anonymous auth or session is ready
+        firebaseService.onAuthReadyListener = {
+            setupFirebaseSync()
+        }
     }
 
     private fun seedCommunityDataIfEmpty() {
@@ -156,13 +186,18 @@ class BloodSyncRepository(private val context: Context) {
         }
         saveEmergencyToPrefs()
 
-        // Purge legacy login/sign-in/registration/portal-connected notifications from inbox
-        val removedLoginNotifs = _notifications.removeAll {
-            it.title.contains("Blood Bank Portal Connected", ignoreCase = true) ||
-            it.title.contains("Blood Bank Sign-In", ignoreCase = true) ||
-            it.title.contains("New Donor Registered!", ignoreCase = true)
+        // Purge legacy login/sign-in/registration/portal-connected notifications and duplicate push notifs
+        var pushNotifSeen = false
+        val removedDuplicates = _notifications.removeAll {
+            val isLegacy = it.title.contains("Blood Bank Portal Connected", ignoreCase = true) ||
+                    it.title.contains("Blood Bank Sign-In", ignoreCase = true) ||
+                    it.title.contains("New Donor Registered!", ignoreCase = true)
+            if (isLegacy) true
+            else if (it.title.contains("Push Notifications Enabled", ignoreCase = true)) {
+                if (pushNotifSeen) true else { pushNotifSeen = true; false }
+            } else false
         }
-        if (removedLoginNotifs) {
+        if (removedDuplicates) {
             updateUnreadCount()
             saveNotificationsToPrefs()
         }
@@ -176,24 +211,65 @@ class BloodSyncRepository(private val context: Context) {
         if (hadDummyBanks) {
             saveBloodBanksToPrefs()
         }
+
+        // Ensure official default Central Blood Bank is always present in system
+        if (_bloodBanks.isEmpty()) {
+            _bloodBanks.add(DEFAULT_CENTRAL_BLOOD_BANK)
+            saveBloodBanksToPrefs()
+        }
     }
 
     private fun setupFirebaseSync() {
         // Listen to live Emergency SOS broadcasts from Firebase
         firebaseService.listenToEmergencyRequests { realList ->
-            val cleanList = realList
+            val registeredAt = _userProfile.value.registeredAt.takeIf { it > 0L }
+                ?: prefs.getLong("registered_at_${_userProfile.value.id}", 0L).takeIf { it > 0L }
+                ?: prefs.getLong("registered_at", 0L)
 
+            val cleanList = realList.filterNot {
+                it.patientName.contains("Jane Doe", ignoreCase = true) ||
+                it.hospitalName.contains("Metro General", ignoreCase = true) ||
+                it.patientName.equals("any one", ignoreCase = true) ||
+                it.hospitalName.equals("no one", ignoreCase = true) ||
+                it.id.startsWith("emg_dummy")
+            }.filter { req ->
+                // User's own emergency request: always keep
+                if (req.requesterId.isNotBlank() && req.requesterId == _userProfile.value.id) return@filter true
 
-            // Check if any of MY requests just got fulfilled
-            cleanList.forEach { incomingReq ->
-                if (incomingReq.requesterId == _userProfile.value.id && incomingReq.status == EmergencyStatus.FULFILLED) {
+                // Only active BROADCASTING emergencies
+                if (req.status != EmergencyStatus.BROADCASTING) return@filter false
+
+                // If user registered at a specific time, exclude any request created prior to registration
+                if (registeredAt > 0L) {
+                    val reqTime = req.requestedAt.toLongOrNull() ?: req.createdAtMillis
+                    reqTime >= registeredAt
+                } else {
+                    // For legacy sessions without explicit registration timestamp, only show active emergencies from last 24 hours
+                    val now = System.currentTimeMillis()
+                    val reqTime = req.requestedAt.toLongOrNull() ?: req.createdAtMillis
+                    reqTime > 0L && (now - reqTime) <= 86400_000L
+                }
+            }
+
+            // Check if any of MY requests just got fulfilled or cancelled
+            realList.forEach { incomingReq ->
+                if (incomingReq.requesterId == _userProfile.value.id) {
                     val oldReq = _emergencyRequests.find { it.id == incomingReq.id }
-                    if (oldReq != null && oldReq.status != EmergencyStatus.FULFILLED) {
+                    if (incomingReq.status == EmergencyStatus.FULFILLED && oldReq != null && oldReq.status != EmergencyStatus.FULFILLED) {
                         postNotification(
                             title = "✅ Request Accepted!",
-                            message = "Your emergency request for ${incomingReq.patientName} has been fulfilled by a Blood Bank.",
+                            message = "Good news! Your emergency blood request for ${incomingReq.patientName} (${incomingReq.bloodGroupNeeded}) has been accepted and fulfilled by a Blood Bank.",
                             type = NotificationType.SYSTEM,
-                            targetScreen = "history"
+                            targetScreen = "history",
+                            recipientId = incomingReq.requesterId
+                        )
+                    } else if (incomingReq.status == EmergencyStatus.CANCELLED && oldReq != null && oldReq.status != EmergencyStatus.CANCELLED) {
+                        postNotification(
+                            title = "❌ Request Cancelled",
+                            message = "Your emergency blood request for ${incomingReq.patientName} (${incomingReq.bloodGroupNeeded}) has been cancelled.",
+                            type = NotificationType.SYSTEM,
+                            targetScreen = "history",
+                            recipientId = incomingReq.requesterId
                         )
                     }
                 }
@@ -232,15 +308,115 @@ class BloodSyncRepository(private val context: Context) {
 
         // Listen to user's booked appointments from cloud
         val currentUid = firebaseService.getFirebaseAuth()?.currentUser?.uid ?: _userProfile.value.id
-        if (currentUid.isNotBlank()) {
-            firebaseService.listenToAppointments(currentUid) { realAppointments ->
-                if (realAppointments.isNotEmpty()) {
-                    _appointments.clear()
-                    _appointments.addAll(realAppointments)
+        val userRegisteredAt = _userProfile.value.registeredAt.takeIf { it > 0L }
+            ?: prefs.getLong("registered_at_${_userProfile.value.id}", 0L).takeIf { it > 0L }
+            ?: fallbackPrefs.getLong("registered_at_${_userProfile.value.id}", 0L).takeIf { it > 0L }
+            ?: prefs.getLong("registered_at", 0L).takeIf { it > 0L }
+            ?: fallbackPrefs.getLong("registered_at", 0L)
+
+        if (_userProfile.value.role == "blood_bank") {
+            firebaseService.listenToBankAppointments(
+                bankId = _userProfile.value.id,
+                bankName = _userProfile.value.name
+            ) { realAppointments ->
+                val cleanBankApts = realAppointments.filter { apt ->
+                    if (userRegisteredAt > 0L) {
+                        if (apt.createdAtMillis in 1 until userRegisteredAt) return@filter false
+                        if (apt.createdAtMillis == 0L) return@filter false
+                    }
+                    true
+                }
+                _appointments.clear()
+                _appointments.addAll(cleanBankApts)
+                saveAppointmentsToPrefs()
+            }
+        } else {
+            firebaseService.listenToAppointments(
+                filterPredicate = { cloudApt ->
+                    val profile = _userProfile.value
+                    val authUid = firebaseService.getFirebaseAuth()?.currentUser?.uid.orEmpty()
+                    val myUid = authUid.ifBlank { profile.id }
+
+                    // STRICT FILTER: If user registered at a specific time, exclude any appointment created before registration!
+                    if (userRegisteredAt > 0L) {
+                        if (cloudApt.createdAtMillis in 1 until userRegisteredAt) return@listenToAppointments false
+                        if (cloudApt.createdAtMillis == 0L) return@listenToAppointments false
+                    }
+
+                    // 1. Locally known appointment ID or referenceCode (instant live match on this device!)
+                    val matchesKnownLocal = _appointments.any { local ->
+                        local.id == cloudApt.id || 
+                        (local.referenceCode.isNotBlank() && local.referenceCode == cloudApt.referenceCode)
+                    }
+
+                    // 2. User ID match (Auth UID, Profile ID)
+                    val matchesUserId = myUid.isNotBlank() && cloudApt.userId.isNotBlank() && 
+                        (cloudApt.userId == myUid || cloudApt.userId == profile.id || cloudApt.userId == authUid)
+
+                    // 3. Donor phone match
+                    val cleanProfilePhone = profile.phone.filter { it.isDigit() }
+                    val cleanCloudPhone = cloudApt.donorPhone.filter { it.isDigit() }
+                    val matchesPhone = cleanProfilePhone.length >= 10 && cleanCloudPhone.length >= 10 &&
+                        (cleanCloudPhone == cleanProfilePhone || cleanCloudPhone.takeLast(10) == cleanProfilePhone.takeLast(10))
+
+                    matchesKnownLocal || matchesUserId || matchesPhone
+                }
+            ) { cloudAppointments ->
+                val cleanAppointments = cloudAppointments.filter { cloudApt ->
+                    if (userRegisteredAt > 0L) {
+                        if (cloudApt.createdAtMillis in 1 until userRegisteredAt) return@filter false
+                        if (cloudApt.createdAtMillis == 0L) return@filter false
+                    }
+                    true
+                }
+                var listModified = false
+                if (userRegisteredAt > 0L) {
+                    val removed = _appointments.removeAll { it.createdAtMillis in 1 until userRegisteredAt || it.createdAtMillis == 0L }
+                    if (removed) listModified = true
+                }
+                cleanAppointments.forEach { cloudApt ->
+                    val localIndex = _appointments.indexOfFirst {
+                        it.id == cloudApt.id || (it.referenceCode.isNotBlank() && it.referenceCode == cloudApt.referenceCode)
+                    }
+                    if (localIndex != -1) {
+                        val localApt = _appointments[localIndex]
+                        if (localApt.status != cloudApt.status) {
+                            val oldStatus = localApt.status
+                            if (oldStatus == AppointmentStatus.UPCOMING && cloudApt.status != AppointmentStatus.UPCOMING) {
+                                if (cloudApt.status == AppointmentStatus.COMPLETED) {
+                                    postNotification(
+                                        title = "🎉 Donation Completed!",
+                                        message = "Your donation at ${cloudApt.bloodBankName} (Ref: ${cloudApt.referenceCode}) has been confirmed and marked completed. Thank you for saving lives!",
+                                        type = NotificationType.APPOINTMENT,
+                                        targetScreen = "appointment",
+                                        targetId = cloudApt.id
+                                    )
+                                    handleDonationCompletion(cloudApt)
+                                } else if (cloudApt.status == AppointmentStatus.CANCELLED) {
+                                    postNotification(
+                                        title = "⚠️ Appointment Cancelled",
+                                        message = "Your appointment at ${cloudApt.bloodBankName} on ${cloudApt.date} (Ref: ${cloudApt.referenceCode}) was cancelled by the blood bank.",
+                                        type = NotificationType.APPOINTMENT,
+                                        targetScreen = "appointment",
+                                        targetId = cloudApt.id
+                                    )
+                                }
+                            }
+                            _appointments[localIndex] = cloudApt
+                            listModified = true
+                        }
+                    } else {
+                        _appointments.add(0, cloudApt)
+                        listModified = true
+                    }
+                }
+                if (listModified) {
                     saveAppointmentsToPrefs()
                 }
             }
+        }
 
+        if (currentUid.isNotBlank()) {
             firebaseService.listenToUserDonations(currentUid) { realDonations ->
                 if (realDonations.isNotEmpty()) {
                     _donationHistory.clear()
@@ -287,8 +463,14 @@ class BloodSyncRepository(private val context: Context) {
         message: String,
         type: NotificationType,
         targetScreen: String? = null,
-        targetId: String? = null
+        targetId: String? = null,
+        recipientId: String = _userProfile.value.id
     ) {
+        // Emergency broadcast alerts & sirens are strictly for the Blood Bank Portal
+        if (type == NotificationType.EMERGENCY && _userProfile.value.role != "blood_bank") {
+            Log.d("BloodSyncRepository", "Suppressing emergency broadcast notification for non-blood bank user")
+            return
+        }
         val notifId = UUID.randomUUID().toString()
         val timestamp = SimpleDateFormat("h:mm a", Locale.US).format(Date())
         val newNotif = AppNotification(
@@ -299,7 +481,9 @@ class BloodSyncRepository(private val context: Context) {
             type = type,
             isRead = false,
             targetScreen = targetScreen,
-            targetId = targetId
+            targetId = targetId,
+            recipientId = recipientId.ifBlank { _userProfile.value.id },
+            createdAtMillis = System.currentTimeMillis()
         )
         _notifications.add(0, newNotif)
         updateUnreadCount()
@@ -500,14 +684,6 @@ class BloodSyncRepository(private val context: Context) {
         // Push directly to Firebase Firestore Cloud Server
         firebaseService.publishEmergencyRequest(request)
 
-        postNotification(
-            title = "🚨 EMERGENCY: $bloodGroup Blood Needed!",
-            message = "Urgent: $units unit(s) required for $patientName at $hospitalName. Broadcasted to network.",
-            type = NotificationType.EMERGENCY,
-            targetScreen = "emergency",
-            targetId = emgId
-        )
-
         return request
     }
 
@@ -520,9 +696,10 @@ class BloodSyncRepository(private val context: Context) {
             firebaseService.publishEmergencyRequest(updated)
 
             postNotification(
-                title = "✅ Thank You!",
-                message = "The blood requirement for ${updated.patientName} was fulfilled successfully. Thank you for dispatching units!",
-                type = NotificationType.SYSTEM
+                title = "✅ Request Fulfilled",
+                message = "The blood requirement for ${updated.patientName} (${updated.bloodGroupNeeded}) was fulfilled successfully. Thank you for dispatching units!",
+                type = NotificationType.SYSTEM,
+                recipientId = _userProfile.value.id
             )
         }
     }
@@ -534,6 +711,13 @@ class BloodSyncRepository(private val context: Context) {
             _emergencyRequests[index] = updated
             saveEmergencyToPrefs()
             firebaseService.publishEmergencyRequest(updated)
+
+            postNotification(
+                title = "❌ Request Cancelled",
+                message = "Your emergency request for ${updated.patientName} (${updated.bloodGroupNeeded}) has been cancelled.",
+                type = NotificationType.SYSTEM,
+                recipientId = updated.requesterId
+            )
         }
     }
 
@@ -592,7 +776,7 @@ class BloodSyncRepository(private val context: Context) {
                 postNotification(
                     title = "🤝 Response Recorded",
                     message = "Thank you! The patient and medical staff have been notified of your response.",
-                    type = NotificationType.EMERGENCY
+                    type = NotificationType.SYSTEM
                 )
                 onSuccess()
             },
@@ -638,6 +822,15 @@ class BloodSyncRepository(private val context: Context) {
     ): Appointment {
         val aptId = "apt_" + UUID.randomUUID().toString().take(8)
         val refCode = "BS-APT-" + (1000..9999).random()
+        val currentProfile = _userProfile.value
+        val currentUid = firebaseService.getFirebaseAuth()?.currentUser?.uid?.ifBlank { null }
+            ?: currentProfile.id.ifBlank { null }
+            ?: ("usr_" + UUID.randomUUID().toString().take(8))
+
+        if (currentProfile.id.isBlank()) {
+            _userProfile.value = currentProfile.copy(id = currentUid)
+            saveProfileToPrefs()
+        }
 
         val appointment = Appointment(
             id = aptId,
@@ -650,7 +843,12 @@ class BloodSyncRepository(private val context: Context) {
             status = AppointmentStatus.UPCOMING,
             referenceCode = refCode,
             reminderEnabled = true,
-            bookedAt = SimpleDateFormat("MMM dd, yyyy", Locale.US).format(Date())
+            bookedAt = SimpleDateFormat("MMM dd, yyyy", Locale.US).format(Date()),
+            userId = currentUid,
+            donorName = currentProfile.name.ifBlank { "Voluntary Donor" },
+            donorPhone = currentProfile.phone.ifBlank { "+91 98765 43210" },
+            donorBloodGroup = currentProfile.bloodGroup.ifBlank { "All Types" },
+            createdAtMillis = System.currentTimeMillis()
         )
 
         _appointments.add(0, appointment)
@@ -658,6 +856,9 @@ class BloodSyncRepository(private val context: Context) {
 
         // Sync with Firebase Cloud Server
         firebaseService.saveAppointment(appointment)
+
+        // Ensure real-time snapshot listener is active immediately
+        attachCloudListeners()
 
         postNotification(
             title = "📅 Appointment Scheduled!",
@@ -671,24 +872,89 @@ class BloodSyncRepository(private val context: Context) {
     }
 
     fun cancelAppointment(id: String) {
-        val index = _appointments.indexOfFirst { it.id == id }
+        val index = _appointments.indexOfFirst { it.id == id || (it.referenceCode.isNotBlank() && it.referenceCode == id) }
         if (index != -1) {
             val apt = _appointments[index]
             val updated = apt.copy(status = AppointmentStatus.CANCELLED)
             _appointments[index] = updated
             saveAppointmentsToPrefs()
-            firebaseService.saveAppointment(updated)
+
+            // Update status in Firestore
+            firebaseService.updateAppointmentStatus(apt.id, AppointmentStatus.CANCELLED)
 
             postNotification(
                 title = "Appointment Cancelled",
-                message = "Your appointment at ${apt.bloodBankName} on ${apt.date} was cancelled.",
+                message = "Booking reference ${apt.referenceCode} at ${apt.bloodBankName} was cancelled.",
                 type = NotificationType.APPOINTMENT
             )
         }
     }
 
+    fun completeAppointment(id: String) {
+        val index = _appointments.indexOfFirst { it.id == id || (it.referenceCode.isNotBlank() && it.referenceCode == id) }
+        if (index != -1) {
+            val apt = _appointments[index]
+            val updated = apt.copy(status = AppointmentStatus.COMPLETED)
+            _appointments[index] = updated
+            saveAppointmentsToPrefs()
+
+            // Update status in Firestore
+            firebaseService.updateAppointmentStatus(apt.id, AppointmentStatus.COMPLETED)
+
+            postNotification(
+                title = "✅ Donation Completed!",
+                message = "Appointment reference ${apt.referenceCode} for ${apt.donorName.ifBlank { "Donor" }} has been marked completed.",
+                type = NotificationType.APPOINTMENT
+            )
+        }
+    }
+
+    private fun handleDonationCompletion(apt: Appointment) {
+        val current = _userProfile.value
+        val newDonations = current.totalDonations + 1
+        val newLivesSaved = current.livesSaved + 3
+        _userProfile.value = current.copy(
+            totalDonations = newDonations,
+            livesSaved = newLivesSaved
+        )
+        saveProfileToPrefs()
+        firebaseService.saveUserProfile(_userProfile.value)
+
+        // Update health record last donation date to today
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        _healthRecord.value = _healthRecord.value.copy(lastDonationDateString = todayStr)
+        saveHealthToPrefs()
+
+        // Create donation record if not already recorded
+        val alreadyRecorded = _donationHistory.any { it.hospitalName == apt.bloodBankName && it.date == apt.date }
+        if (!alreadyRecorded) {
+            val record = DonationRecord(
+                id = "don_${UUID.randomUUID().toString().take(8)}",
+                date = apt.date,
+                hospitalName = apt.bloodBankName,
+                location = apt.bloodBankAddress,
+                bloodGroup = current.bloodGroup.ifBlank { apt.donorBloodGroup.ifBlank { "" } },
+                unitsDonated = 1,
+                donationType = apt.donationType,
+                status = DonationStatus.VERIFIED,
+                certificateId = "cert_${UUID.randomUUID().toString().take(8)}",
+                hemoglobinRecorded = _healthRecord.value.hemoglobinGPerDl,
+                bloodPressure = "${_healthRecord.value.systolicBp}/${_healthRecord.value.diastolicBp} mmHg",
+                pulseRate = _healthRecord.value.pulseBpm,
+                doctorOrPhlebotomist = "Blood Center Officer",
+                notes = "Completed appointment Ref: ${apt.referenceCode}"
+            )
+            _donationHistory.add(0, record)
+            saveHistoryToPrefs()
+            val uid = firebaseService.getFirebaseAuth()?.currentUser?.uid ?: current.id
+            if (uid.isNotBlank()) {
+                firebaseService.saveUserDonation(uid, record)
+            }
+        }
+    }
+
     fun rescheduleAppointment(id: String, newDate: String, newTimeSlot: String) {
-        val index = _appointments.indexOfFirst { it.id == id }
+        val index = _appointments.indexOfFirst { it.id == id || (it.referenceCode.isNotBlank() && it.referenceCode == id) }
         if (index != -1) {
             val apt = _appointments[index]
             val updated = apt.copy(
@@ -721,13 +987,47 @@ class BloodSyncRepository(private val context: Context) {
     }
 
     fun registerDonor(profile: UserProfile) {
-        if (!_donors.any { it.phone == profile.phone && profile.phone.isNotBlank() }) {
-            _donors.add(0, profile)
+        val now = System.currentTimeMillis()
+        val cleanProfile = profile.copy(registeredAt = now)
+
+        // Clean slate for new donor: wipe past notifications, appointments, emergency requests, donation records
+        _notifications.clear()
+        _unreadNotificationCount.intValue = 0
+        _appointments.clear()
+        _emergencyRequests.clear()
+        _donationHistory.clear()
+        _certificates.clear()
+
+        prefs.edit()
+            .remove("notifications_json")
+            .remove("appointments_json")
+            .remove("emergency_json")
+            .remove("donation_history_json")
+            .remove("certificates_json")
+            .putLong("registered_at", now)
+            .putLong("registered_at_${cleanProfile.id}", now)
+            .apply()
+
+        fallbackPrefs.edit()
+            .remove("notifications_json")
+            .remove("appointments_json")
+            .remove("emergency_json")
+            .remove("donation_history_json")
+            .remove("certificates_json")
+            .putLong("registered_at", now)
+            .putLong("registered_at_${cleanProfile.id}", now)
+            .apply()
+
+        com.bloodsync.data.emergency.EmergencyAlertManager.reset(context)
+
+        if (!_donors.any { it.phone == cleanProfile.phone && cleanProfile.phone.isNotBlank() }) {
+            _donors.add(0, cleanProfile)
         }
-        updateUserProfile(profile)
+        updateUserProfile(cleanProfile)
 
         // 1. Direct registration to Firebase Firestore Cloud
-        firebaseService.registerNewDonorInCloud(profile)
+        firebaseService.registerNewDonorInCloud(cleanProfile)
+        attachCloudListeners()
     }
 
     fun addBloodBank(bloodBank: BloodBank) {
@@ -775,6 +1075,7 @@ class BloodSyncRepository(private val context: Context) {
                         _isUserLoggedIn.value = true
                         prefs.edit().putBoolean("is_logged_in", true).apply()
                         fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
+                        loadAppointmentsFromPrefs(uid)
                         // Restore complete user profile from Firebase Cloud
                         firebaseService.fetchUserProfile(uid) { cloudProfile ->
                             if (cloudProfile != null) {
@@ -788,6 +1089,7 @@ class BloodSyncRepository(private val context: Context) {
                                 )
                                 saveProfileToPrefs()
                             }
+                            attachCloudListeners()
                         }
                         attachCloudListeners()
                         onSuccess()
@@ -796,9 +1098,11 @@ class BloodSyncRepository(private val context: Context) {
                         Log.w("BloodSyncAuth", "Sign in failure: ${e.message}")
                         val userFriendlyError = when {
                             e.message?.contains("password", ignoreCase = true) == true -> "Incorrect password. Please try again."
-                            e.message?.contains("user-not-found", ignoreCase = true) == true -> "No donor account found with this email. Please register."
-                            e.message?.contains("network", ignoreCase = true) == true -> "Network connection error. Please check your internet."
-                            else -> e.localizedMessage ?: "Authentication failed. Please check credentials."
+                            e.message?.contains("user-not-found", ignoreCase = true) == true ||
+                            e.message?.contains("invalid-credential", ignoreCase = true) == true ||
+                            e.message?.contains("INVALID_LOGIN_CREDENTIALS", ignoreCase = true) == true -> "This Gmail is not registered. Please create an account and register first before signing in."
+                            e.message?.contains("network", ignoreCase = true) == true -> "Network connection error. Please check your internet connection."
+                            else -> "This Gmail is not registered. Please create an account and register first before signing in."
                         }
                         onFailure(userFriendlyError)
                     }
@@ -842,8 +1146,15 @@ class BloodSyncRepository(private val context: Context) {
                         val uid = user?.uid ?: profile.id
                         val updatedProfile = profile.copy(id = uid)
                         registerDonor(updatedProfile) // Save locally and to cloud
-                        
-                        auth.signOut() // Force user to log in again after verifying
+                        firebaseService.registerNewDonorInCloud(
+                            profile = updatedProfile,
+                            onSuccess = {
+                                try { auth.signOut() } catch (_: Exception) {}
+                            },
+                            onFailure = {
+                                try { auth.signOut() } catch (_: Exception) {}
+                            }
+                        )
                         onVerificationSent("Registration successful! A verification link has been sent to your email. Please verify before signing in.")
                     }
                     .addOnFailureListener { e ->
@@ -868,6 +1179,7 @@ class BloodSyncRepository(private val context: Context) {
     }
 
     fun loginUser(name: String, email: String, phone: String, bloodGroup: String) {
+        val now = System.currentTimeMillis()
         val id = "usr_" + UUID.randomUUID().toString().take(8)
         val profile = UserProfile(
             id = id,
@@ -875,38 +1187,209 @@ class BloodSyncRepository(private val context: Context) {
             email = email,
             phone = phone,
             bloodGroup = bloodGroup,
-            isAvailableDonor = true
+            isAvailableDonor = true,
+            registeredAt = now
         )
+        // Clean slate
+        _notifications.clear()
+        _unreadNotificationCount.intValue = 0
+        _appointments.clear()
+        _emergencyRequests.clear()
+        _donationHistory.clear()
+        _certificates.clear()
+
+        prefs.edit()
+            .putBoolean("is_logged_in", true)
+            .remove("notifications_json")
+            .remove("appointments_json")
+            .remove("emergency_json")
+            .remove("donation_history_json")
+            .remove("certificates_json")
+            .putLong("registered_at", now)
+            .putLong("registered_at_$id", now)
+            .apply()
+
+        fallbackPrefs.edit()
+            .putBoolean("is_logged_in", true)
+            .remove("notifications_json")
+            .remove("appointments_json")
+            .remove("emergency_json")
+            .remove("donation_history_json")
+            .remove("certificates_json")
+            .putLong("registered_at", now)
+            .putLong("registered_at_$id", now)
+            .apply()
+
+        com.bloodsync.data.emergency.EmergencyAlertManager.reset(context)
+
         _userProfile.value = profile
         _isUserLoggedIn.value = true
-        prefs.edit().putBoolean("is_logged_in", true).apply()
-        fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
         saveProfileToPrefs()
 
         // Direct registration to Firebase Firestore Cloud
         firebaseService.registerNewDonorInCloud(profile)
+        attachCloudListeners()
     }
 
-    fun loginWithGoogleAccount(displayName: String, email: String) {
-        val currentFirebaseUid = firebaseService.getFirebaseAuth()?.currentUser?.uid
-        val id = currentFirebaseUid ?: ("usr_" + UUID.randomUUID().toString().take(8))
-        val profile = UserProfile(
-            id = id,
-            name = displayName.ifBlank { "Google Donor" },
-            email = email,
-            phone = "",
-            bloodGroup = "O+",
-            isAvailableDonor = true
-        )
+    /**
+     * Verifies that the Google account belongs to a previously registered donor before logging in.
+     * If the user is new / has not completed registration details, they are BLOCKED from direct login,
+     * signed out, and onNotRegistered is invoked to display the registration popup dialog.
+     */
+    fun verifyAndLoginGoogleDonor(
+        displayName: String,
+        email: String,
+        firebaseUid: String?,
+        isSignInMode: Boolean = false,
+        onSuccess: (UserProfile) -> Unit,
+        onNotRegistered: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val cleanEmail = email.trim().lowercase()
+
+        // 1. Check current in-memory profile
+        val currentProfile = _userProfile.value
+        if (currentProfile.email.trim().equals(cleanEmail, ignoreCase = true) &&
+            currentProfile.bloodGroup.isNotBlank() &&
+            currentProfile.phone.isNotBlank() &&
+            currentProfile.name != "Google Donor"
+        ) {
+            val updated = if (!firebaseUid.isNullOrBlank()) currentProfile.copy(id = firebaseUid) else currentProfile
+            _userProfile.value = updated
+            _isUserLoggedIn.value = true
+            prefs.edit().putBoolean("is_logged_in", true).apply()
+            fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
+            saveProfileToPrefs()
+            loadAppointmentsFromPrefs(updated.id)
+            attachCloudListeners()
+            onSuccess(updated)
+            return
+        }
+
+        // 2. Check permanent local registered donor cache for this email
+        val cachedDonorJson = prefs.getString("registered_donor_$cleanEmail", null)
+            ?: fallbackPrefs.getString("registered_donor_$cleanEmail", null)
+            ?: (prefs.getString("last_known_donor_profile", null)?.takeIf {
+                try {
+                    val j = JSONObject(it)
+                    j.optString("email").trim().equals(cleanEmail, ignoreCase = true)
+                } catch (_: Exception) { false }
+            })
+            ?: (fallbackPrefs.getString("last_known_donor_profile", null)?.takeIf {
+                try {
+                    val j = JSONObject(it)
+                    j.optString("email").trim().equals(cleanEmail, ignoreCase = true)
+                } catch (_: Exception) { false }
+            })
+
+        if (!cachedDonorJson.isNullOrBlank()) {
+            try {
+                val obj = JSONObject(cachedDonorJson)
+                val bg = obj.optString("bloodGroup", "")
+                val ph = obj.optString("phone", "")
+                if (bg.isNotBlank() && ph.isNotBlank()) {
+                    val cachedProfile = UserProfile(
+                        id = if (!firebaseUid.isNullOrBlank()) firebaseUid else obj.optString("id", UUID.randomUUID().toString()),
+                        name = if (displayName.isNotBlank() && displayName != "Google User") displayName else obj.optString("name", "Donor"),
+                        email = cleanEmail,
+                        phone = ph,
+                        bloodGroup = bg,
+                        city = obj.optString("city", ""),
+                        address = obj.optString("address", ""),
+                        gender = obj.optString("gender", ""),
+                        dob = obj.optString("dob", ""),
+                        age = obj.optInt("age", 25),
+                        totalDonations = obj.optInt("totalDonations", 0),
+                        livesSaved = obj.optInt("livesSaved", 0),
+                        isAvailableDonor = obj.optBoolean("isAvailableDonor", true),
+                        isNotificationEnabled = obj.optBoolean("isNotificationEnabled", true),
+                        isEmergencyVolunteer = obj.optBoolean("isEmergencyVolunteer", true),
+                        role = "user",
+                        registeredAt = obj.optLong("registeredAt", System.currentTimeMillis())
+                    )
+                    _userProfile.value = cachedProfile
+                    _isUserLoggedIn.value = true
+                    prefs.edit().putBoolean("is_logged_in", true).apply()
+                    fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
+                    saveProfileToPrefs()
+                    loadAppointmentsFromPrefs(cachedProfile.id)
+                    firebaseService.saveUserProfile(cachedProfile)
+                    attachCloudListeners()
+                    onSuccess(cachedProfile)
+                    return
+                }
+            } catch (e: Exception) {
+                Log.w("BloodSyncRepository", "Notice reading cached donor profile: ${e.message}")
+            }
+        }
+
+        // 3. Check local donors directory
+        val localDonor = _donors.firstOrNull {
+            it.email.trim().equals(cleanEmail, ignoreCase = true) &&
+                    it.bloodGroup.isNotBlank() &&
+                    it.phone.isNotBlank()
+        }
+        if (localDonor != null) {
+            val updated = if (!firebaseUid.isNullOrBlank()) localDonor.copy(id = firebaseUid) else localDonor
+            _userProfile.value = updated
+            _isUserLoggedIn.value = true
+            prefs.edit().putBoolean("is_logged_in", true).apply()
+            fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
+            saveProfileToPrefs()
+            loadAppointmentsFromPrefs(updated.id)
+            attachCloudListeners()
+            onSuccess(updated)
+            return
+        }
+
+        // 4. Search Firebase Firestore Cloud for registered donor record
+        firebaseService.findRegisteredDonor(cleanEmail, firebaseUid) { cloudProfile ->
+            if (cloudProfile != null) {
+                // Verified in Firebase Firestore: this is an EXISTING REGISTERED DONOR!
+                val finalProfile = if (!firebaseUid.isNullOrBlank()) cloudProfile.copy(id = firebaseUid) else cloudProfile
+                _userProfile.value = finalProfile
+                _isUserLoggedIn.value = true
+                prefs.edit().putBoolean("is_logged_in", true).apply()
+                fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
+                saveProfileToPrefs()
+                loadAppointmentsFromPrefs(finalProfile.id)
+                attachCloudListeners()
+                onSuccess(finalProfile)
+            } else {
+                // NOT in Firebase Firestore: this is a NEW GMAIL / UNREGISTERED USER!
+                // Strictly block entry, sign out temporary auth session, and notify user
+                try {
+                    firebaseService.getFirebaseAuth()?.signOut()
+                } catch (_: Exception) {}
+                _isUserLoggedIn.value = false
+                prefs.edit().putBoolean("is_logged_in", false).apply()
+                fallbackPrefs.edit().putBoolean("is_logged_in", false).apply()
+                onNotRegistered()
+            }
+        }
+    }
+
+    fun loginWithExistingGoogleAccount(profile: UserProfile) {
         _userProfile.value = profile
         _isUserLoggedIn.value = true
         prefs.edit().putBoolean("is_logged_in", true).apply()
         fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
         saveProfileToPrefs()
+        firebaseService.saveUserProfile(profile)
+        loadAppointmentsFromPrefs(profile.id)
+        attachCloudListeners()
+    }
 
-        // Sync to Firebase Cloud
-        firebaseService.registerNewDonorInCloud(profile)
-
+    @Deprecated("Use verifyAndLoginGoogleDonor to ensure only registered donors enter the app")
+    fun loginWithGoogleAccount(displayName: String, email: String) {
+        verifyAndLoginGoogleDonor(
+            displayName = displayName,
+            email = email,
+            firebaseUid = null,
+            onSuccess = {},
+            onNotRegistered = {},
+            onError = {}
+        )
     }
 
     fun registerBloodBankInstitution(
@@ -917,6 +1400,7 @@ class BloodSyncRepository(private val context: Context) {
         city: String,
         address: String
     ) {
+        val now = System.currentTimeMillis()
         val bankId = "bb_" + UUID.randomUUID().toString().take(8)
         val bloodBank = BloodBank(
             id = bankId,
@@ -939,16 +1423,49 @@ class BloodSyncRepository(private val context: Context) {
             address = address,
             isAvailableDonor = false,
             role = "blood_bank",
-            licenseNumber = licenseNumber.trim()
+            licenseNumber = licenseNumber.trim(),
+            registeredAt = now
         )
-        _userProfile.value = profile
-        _isUserLoggedIn.value = true
-        prefs.edit().putBoolean("is_logged_in", true).apply()
-        fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
+
+        // Clean slate for newly registered blood bank: wipe past notifications, appointments, emergency requests
+        _notifications.clear()
+        _unreadNotificationCount.intValue = 0
+        _appointments.clear()
+        _emergencyRequests.clear()
+        _donationHistory.clear()
+        _certificates.clear()
+
+        prefs.edit()
+            .putBoolean("is_logged_in", true)
+            .remove("notifications_json")
+            .remove("appointments_json")
+            .remove("emergency_json")
+            .remove("donation_history_json")
+            .remove("certificates_json")
+            .putLong("registered_at", now)
+            .putLong("registered_at_$bankId", now)
+            .apply()
+
+        fallbackPrefs.edit()
+            .putBoolean("is_logged_in", true)
+            .remove("notifications_json")
+            .remove("appointments_json")
+            .remove("emergency_json")
+            .remove("donation_history_json")
+            .remove("certificates_json")
+            .putLong("registered_at", now)
+            .putLong("registered_at_$bankId", now)
+            .apply()
+
         if (licenseNumber.isNotBlank()) {
             prefs.edit().putString("saved_license_number", licenseNumber.trim()).apply()
             fallbackPrefs.edit().putString("saved_license_number", licenseNumber.trim()).apply()
         }
+
+        com.bloodsync.data.emergency.EmergencyAlertManager.reset(context)
+
+        _userProfile.value = profile
+        _isUserLoggedIn.value = true
         saveProfileToPrefs()
         firebaseService.saveUserProfile(profile)
         attachCloudListeners()
@@ -984,6 +1501,7 @@ class BloodSyncRepository(private val context: Context) {
             fallbackPrefs.edit().putString("saved_license_number", existingLic).apply()
         }
         saveProfileToPrefs()
+        loadAppointmentsFromPrefs(profile.id)
         attachCloudListeners()
     }
 
@@ -1082,7 +1600,7 @@ class BloodSyncRepository(private val context: Context) {
 
                         user?.sendEmailVerification()?.addOnCompleteListener { verificationTask ->
                             if (verificationTask.isSuccessful) {
-                                // Save profile locally
+                                val now = System.currentTimeMillis()
                                 val bankId = uid.ifBlank { "bb_" + UUID.randomUUID().toString().take(8) }
                                 val bloodBank = BloodBank(
                                     id = bankId,
@@ -1105,8 +1623,40 @@ class BloodSyncRepository(private val context: Context) {
                                     address = address,
                                     isAvailableDonor = false,
                                     role = "blood_bank",
-                                    licenseNumber = licenseNumber.trim()
+                                    licenseNumber = licenseNumber.trim(),
+                                    registeredAt = now
                                 )
+
+                                // Clean slate for new registered blood bank
+                                _notifications.clear()
+                                _unreadNotificationCount.intValue = 0
+                                _appointments.clear()
+                                _emergencyRequests.clear()
+                                _donationHistory.clear()
+                                _certificates.clear()
+
+                                prefs.edit()
+                                    .remove("notifications_json")
+                                    .remove("appointments_json")
+                                    .remove("emergency_json")
+                                    .remove("donation_history_json")
+                                    .remove("certificates_json")
+                                    .putLong("registered_at", now)
+                                    .putLong("registered_at_$bankId", now)
+                                    .apply()
+
+                                fallbackPrefs.edit()
+                                    .remove("notifications_json")
+                                    .remove("appointments_json")
+                                    .remove("emergency_json")
+                                    .remove("donation_history_json")
+                                    .remove("certificates_json")
+                                    .putLong("registered_at", now)
+                                    .putLong("registered_at_$bankId", now)
+                                    .apply()
+
+                                com.bloodsync.data.emergency.EmergencyAlertManager.reset(context)
+
                                 _userProfile.value = profile
                                 if (licenseNumber.isNotBlank()) {
                                     prefs.edit().putString("saved_license_number", licenseNumber.trim()).apply()
@@ -1150,9 +1700,45 @@ class BloodSyncRepository(private val context: Context) {
     }
 
     fun logoutUser() {
+        val currentP = _userProfile.value
+        val cleanEmail = currentP.email.trim().lowercase()
+        if (cleanEmail.isNotBlank() && currentP.bloodGroup.isNotBlank() && currentP.phone.isNotBlank()) {
+            val profileJson = prefs.getString("user_profile_json", null) ?: fallbackPrefs.getString("user_profile_json", null)
+            if (profileJson != null) {
+                prefs.edit()
+                    .putString("registered_donor_$cleanEmail", profileJson)
+                    .putString("last_known_donor_profile", profileJson)
+                    .apply()
+                fallbackPrefs.edit()
+                    .putString("registered_donor_$cleanEmail", profileJson)
+                    .putString("last_known_donor_profile", profileJson)
+                    .apply()
+            }
+        }
         _isUserLoggedIn.value = false
-        prefs.edit().putBoolean("is_logged_in", false).remove("user_profile_json").apply()
-        fallbackPrefs.edit().putBoolean("is_logged_in", false).remove("user_profile_json").apply()
+        val uid = _userProfile.value.id
+        prefs.edit()
+            .putBoolean("is_logged_in", false)
+            .remove("user_profile_json")
+            .remove("notifications_json")
+            .remove("appointments_json")
+            .remove("emergency_json")
+            .remove("donation_history_json")
+            .remove("certificates_json")
+            .remove("registered_at")
+            .remove("registered_at_$uid")
+            .apply()
+        fallbackPrefs.edit()
+            .putBoolean("is_logged_in", false)
+            .remove("user_profile_json")
+            .remove("notifications_json")
+            .remove("appointments_json")
+            .remove("emergency_json")
+            .remove("donation_history_json")
+            .remove("certificates_json")
+            .remove("registered_at")
+            .remove("registered_at_$uid")
+            .apply()
         detachCloudListeners()
         try {
             firebaseService.getFirebaseAuth()?.signOut()
@@ -1162,6 +1748,10 @@ class BloodSyncRepository(private val context: Context) {
         _appointments.clear()
         _certificates.clear()
         _donationHistory.clear()
+        _emergencyRequests.clear()
+        _notifications.clear()
+        _unreadNotificationCount.intValue = 0
+        com.bloodsync.data.emergency.EmergencyAlertManager.reset(context)
     }
 
     /**
@@ -1253,6 +1843,7 @@ class BloodSyncRepository(private val context: Context) {
             put("isEmergencyVolunteer", p.isEmergencyVolunteer)
             put("role", p.role)
             put("licenseNumber", p.licenseNumber)
+            put("registeredAt", p.registeredAt)
             if (p.latitude != null) put("latitude", p.latitude)
             if (p.longitude != null) put("longitude", p.longitude)
         }
@@ -1261,6 +1852,18 @@ class BloodSyncRepository(private val context: Context) {
         if (p.licenseNumber.isNotBlank()) {
             prefs.edit().putString("saved_license_number", p.licenseNumber).apply()
             fallbackPrefs.edit().putString("saved_license_number", p.licenseNumber).apply()
+        }
+
+        val cleanEmail = p.email.trim().lowercase()
+        if (cleanEmail.isNotBlank() && p.bloodGroup.isNotBlank() && p.phone.isNotBlank()) {
+            prefs.edit()
+                .putString("registered_donor_$cleanEmail", obj.toString())
+                .putString("last_known_donor_profile", obj.toString())
+                .apply()
+            fallbackPrefs.edit()
+                .putString("registered_donor_$cleanEmail", obj.toString())
+                .putString("last_known_donor_profile", obj.toString())
+                .apply()
         }
     }
 
@@ -1344,10 +1947,82 @@ class BloodSyncRepository(private val context: Context) {
                 put("referenceCode", a.referenceCode)
                 put("reminderEnabled", a.reminderEnabled)
                 put("bookedAt", a.bookedAt)
+                put("userId", a.userId)
+                put("donorName", a.donorName)
+                put("donorPhone", a.donorPhone)
+                put("donorBloodGroup", a.donorBloodGroup)
+                put("createdAtMillis", a.createdAtMillis)
             }
             array.put(obj)
         }
         prefs.edit().putString("appointments_json", array.toString()).apply()
+        fallbackPrefs.edit().putString("appointments_json", array.toString()).apply()
+    }
+
+    fun loadAppointmentsFromPrefs(targetId: String = "") {
+        val jsonStr = prefs.getString("appointments_json", null) ?: fallbackPrefs.getString("appointments_json", null)
+        val effectiveTargetId = targetId.ifBlank { _userProfile.value.id }
+        val userPhone = _userProfile.value.phone.replace("+91", "").replace(" ", "").trim()
+        val isBank = _userProfile.value.role == "blood_bank"
+        val bankName = _userProfile.value.name.trim()
+
+        val registeredAt = _userProfile.value.registeredAt.takeIf { it > 0L }
+            ?: prefs.getLong("registered_at_${effectiveTargetId}", 0L).takeIf { it > 0L }
+            ?: fallbackPrefs.getLong("registered_at_${effectiveTargetId}", 0L).takeIf { it > 0L }
+            ?: prefs.getLong("registered_at", 0L).takeIf { it > 0L }
+            ?: fallbackPrefs.getLong("registered_at", 0L)
+
+        _appointments.clear()
+        if (effectiveTargetId.isBlank() && userPhone.isBlank()) {
+            return
+        }
+
+        jsonStr?.let {
+            val array = JSONArray(it)
+            for (i in 0 until array.length()) {
+                val obj = array.getJSONObject(i)
+                val aptBankId = obj.getString("bloodBankId")
+                val aptBankName = obj.getString("bloodBankName")
+                val aptUserId = obj.optString("userId", "")
+                val aptDonorPhone = obj.optString("donorPhone", "").replace("+91", "").replace(" ", "").trim()
+                val aptCreatedAt = obj.optLong("createdAtMillis", 0L)
+
+                if (registeredAt > 0L) {
+                    if (aptCreatedAt in 1 until registeredAt) continue
+                    if (aptCreatedAt == 0L) continue
+                }
+
+                val matches = if (isBank) {
+                    effectiveTargetId.isNotBlank() && (aptBankId == effectiveTargetId || (bankName.isNotBlank() && aptBankName.equals(bankName, ignoreCase = true)))
+                } else {
+                    (effectiveTargetId.isNotBlank() && aptUserId == effectiveTargetId) ||
+                    (userPhone.isNotBlank() && aptDonorPhone.isNotBlank() && userPhone.takeLast(10) == aptDonorPhone.takeLast(10))
+                }
+
+                if (matches) {
+                    _appointments.add(
+                        Appointment(
+                            id = obj.getString("id"),
+                            bloodBankId = aptBankId,
+                            bloodBankName = aptBankName,
+                            bloodBankAddress = obj.getString("bloodBankAddress"),
+                            date = obj.getString("date"),
+                            timeSlot = obj.getString("timeSlot"),
+                            donationType = obj.optString("donationType", "Whole Blood"),
+                            status = AppointmentStatus.valueOf(obj.optString("status", "UPCOMING")),
+                            referenceCode = obj.getString("referenceCode"),
+                            reminderEnabled = obj.optBoolean("reminderEnabled", true),
+                            bookedAt = obj.optString("bookedAt", ""),
+                            userId = aptUserId,
+                            donorName = obj.optString("donorName", ""),
+                            donorPhone = obj.optString("donorPhone", ""),
+                            donorBloodGroup = obj.optString("donorBloodGroup", ""),
+                            createdAtMillis = aptCreatedAt
+                        )
+                    )
+                }
+            }
+        }
     }
 
     private fun saveEmergencyToPrefs() {
@@ -1366,12 +2041,15 @@ class BloodSyncRepository(private val context: Context) {
                 put("requestedAt", e.requestedAt)
                 put("status", e.status.name)
                 put("donorsNotifiedCount", e.donorsNotifiedCount)
+                put("requesterId", e.requesterId)
+                put("createdAtMillis", e.createdAtMillis)
                 if (e.latitude != null) put("latitude", e.latitude)
                 if (e.longitude != null) put("longitude", e.longitude)
             }
             array.put(obj)
         }
         prefs.edit().putString("emergency_json", array.toString()).apply()
+        fallbackPrefs.edit().putString("emergency_json", array.toString()).apply()
     }
 
     private fun saveNotificationsToPrefs() {
@@ -1386,23 +2064,20 @@ class BloodSyncRepository(private val context: Context) {
                 put("isRead", n.isRead)
                 put("targetScreen", n.targetScreen ?: "")
                 put("targetId", n.targetId ?: "")
+                put("recipientId", n.recipientId)
+                put("createdAtMillis", n.createdAtMillis)
             }
             array.put(obj)
         }
         prefs.edit().putString("notifications_json", array.toString()).apply()
+        fallbackPrefs.edit().putString("notifications_json", array.toString()).apply()
     }
 
     private fun loadFromPrefs() {
         try {
             val firebaseUser = firebaseService.getFirebaseAuth()?.currentUser
+            val isFirebaseUserLoggedIn = firebaseUser != null && !firebaseUser.isAnonymous
             val isPrefsLoggedIn = prefs.getBoolean("is_logged_in", false) || fallbackPrefs.getBoolean("is_logged_in", false)
-            val isLoggedIn = isPrefsLoggedIn || (firebaseUser != null)
-            _isUserLoggedIn.value = isLoggedIn
-
-            if (isLoggedIn) {
-                prefs.edit().putBoolean("is_logged_in", true).apply()
-                fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
-            }
 
             // Profile
             val profileJsonStr = prefs.getString("user_profile_json", null) ?: fallbackPrefs.getString("user_profile_json", null)
@@ -1416,16 +2091,16 @@ class BloodSyncRepository(private val context: Context) {
                         ?: ""
                 }
                 _userProfile.value = UserProfile(
-                    id = obj.optString("id", firebaseUser?.uid ?: ""),
-                    name = obj.optString("name", firebaseUser?.displayName ?: ""),
-                    email = obj.optString("email", firebaseUser?.email ?: ""),
+                    id = obj.optString("id", if (isFirebaseUserLoggedIn) firebaseUser?.uid ?: "" else ""),
+                    name = obj.optString("name", if (isFirebaseUserLoggedIn) firebaseUser?.displayName ?: "" else ""),
+                    email = obj.optString("email", if (isFirebaseUserLoggedIn) firebaseUser?.email ?: "" else ""),
                     phone = obj.optString("phone", ""),
-                    bloodGroup = obj.optString("bloodGroup", "O+"),
+                    bloodGroup = obj.optString("bloodGroup", ""),
                     city = obj.optString("city", ""),
                     address = obj.optString("address", ""),
-                    gender = obj.optString("gender", "Male"),
+                    gender = obj.optString("gender", ""),
                     dob = obj.optString("dob", ""),
-                    age = obj.optInt("age", 18),
+                    age = obj.optInt("age", 0),
                     totalDonations = obj.optInt("totalDonations", 0),
                     livesSaved = obj.optInt("livesSaved", 0),
                     isAvailableDonor = obj.optBoolean("isAvailableDonor", true),
@@ -1433,22 +2108,36 @@ class BloodSyncRepository(private val context: Context) {
                     isEmergencyVolunteer = obj.optBoolean("isEmergencyVolunteer", true),
                     role = obj.optString("role", "user"),
                     licenseNumber = fallbackLic,
+                    registeredAt = obj.optLong("registeredAt", prefs.getLong("registered_at", 0L)),
                     latitude = if (obj.has("latitude") && !obj.isNull("latitude")) obj.getDouble("latitude") else null,
                     longitude = if (obj.has("longitude") && !obj.isNull("longitude")) obj.getDouble("longitude") else null
                 )
             }
 
-            // If Firebase user is authenticated but local profile is missing, restore from Firebase
-            if (firebaseUser != null && (_userProfile.value.id.isBlank() || _userProfile.value.email.isBlank())) {
-                val cleanEmail = firebaseUser.email ?: ""
-                val displayName = firebaseUser.displayName ?: cleanEmail.substringBefore("@")
-                _userProfile.value = _userProfile.value.copy(
-                    id = firebaseUser.uid,
-                    email = cleanEmail,
-                    name = _userProfile.value.name.ifBlank { displayName }
-                )
-                firebaseService.fetchUserProfile(firebaseUser.uid) { cloudProfile ->
-                    if (cloudProfile != null) {
+            // Purge dummy/incomplete sessions to prevent auto-filling fake data
+            val currentP = _userProfile.value
+            val isComplete = if (currentP.role == "blood_bank") {
+                currentP.licenseNumber.isNotBlank() || currentP.name.isNotBlank()
+            } else {
+                currentP.bloodGroup.isNotBlank() && currentP.phone.isNotBlank() && currentP.name != "Google Donor"
+            }
+
+            val isLoggedIn = isPrefsLoggedIn && isComplete && (firebaseUser == null || isFirebaseUserLoggedIn)
+            _isUserLoggedIn.value = isLoggedIn
+
+            if (isLoggedIn) {
+                prefs.edit().putBoolean("is_logged_in", true).apply()
+                fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
+            } else {
+                prefs.edit().putBoolean("is_logged_in", false).apply()
+                fallbackPrefs.edit().putBoolean("is_logged_in", false).apply()
+            }
+
+            // If Firebase user is authenticated but local profile is missing, restore ONLY if cloud has full registered details
+            if (isFirebaseUserLoggedIn && (_userProfile.value.id.isBlank() || _userProfile.value.email.isBlank())) {
+                val cleanEmail = firebaseUser?.email ?: ""
+                firebaseService.fetchUserProfile(firebaseUser?.uid ?: "") { cloudProfile ->
+                    if (cloudProfile != null && cloudProfile.bloodGroup.isNotBlank() && cloudProfile.phone.isNotBlank()) {
                         _userProfile.value = cloudProfile
                         saveProfileToPrefs()
                     }
@@ -1527,44 +2216,34 @@ class BloodSyncRepository(private val context: Context) {
             }
 
             // Appointments
-            prefs.getString("appointments_json", null)?.let {
-                val array = JSONArray(it)
-                _appointments.clear()
-                for (i in 0 until array.length()) {
-                    val obj = array.getJSONObject(i)
-                    _appointments.add(
-                        Appointment(
-                            id = obj.getString("id"),
-                            bloodBankId = obj.getString("bloodBankId"),
-                            bloodBankName = obj.getString("bloodBankName"),
-                            bloodBankAddress = obj.getString("bloodBankAddress"),
-                            date = obj.getString("date"),
-                            timeSlot = obj.getString("timeSlot"),
-                            donationType = obj.optString("donationType", "Whole Blood"),
-                            status = AppointmentStatus.valueOf(obj.optString("status", "UPCOMING")),
-                            referenceCode = obj.getString("referenceCode"),
-                            reminderEnabled = obj.optBoolean("reminderEnabled", true),
-                            bookedAt = obj.optString("bookedAt", "")
-                        )
-                    )
-                }
-            }
+            loadAppointmentsFromPrefs()
 
             // Emergency
-            prefs.getString("emergency_json", null)?.let {
+            val emgJson = prefs.getString("emergency_json", null) ?: fallbackPrefs.getString("emergency_json", null)
+            emgJson?.let {
                 val array = JSONArray(it)
                 _emergencyRequests.clear()
+                val registeredAt = _userProfile.value.registeredAt.takeIf { it > 0L }
+                    ?: prefs.getLong("registered_at_${_userProfile.value.id}", 0L).takeIf { it > 0L }
+                    ?: prefs.getLong("registered_at", 0L)
+
                 for (i in 0 until array.length()) {
                     val obj = array.getJSONObject(i)
                     val patient = obj.optString("patientName", "")
                     val hospital = obj.optString("hospitalName", "")
                     val emgId = obj.optString("id", "")
+                    val reqCreated = obj.optLong("createdAtMillis", 0L)
+                    val reqTime = obj.optString("requestedAt", "").toLongOrNull() ?: reqCreated
+
                     if (patient.contains("Jane Doe", ignoreCase = true) ||
                         hospital.contains("Metro General", ignoreCase = true) ||
                         patient.equals("any one", ignoreCase = true) ||
                         hospital.equals("no one", ignoreCase = true) ||
                         emgId.startsWith("emg_dummy")
                     ) {
+                        continue
+                    }
+                    if (registeredAt > 0L && reqTime > 0L && reqTime < registeredAt) {
                         continue
                     }
                     _emergencyRequests.add(
@@ -1584,40 +2263,63 @@ class BloodSyncRepository(private val context: Context) {
                             responders = emptyList(),
                             latitude = if (obj.has("latitude") && !obj.isNull("latitude")) obj.getDouble("latitude") else null,
                             longitude = if (obj.has("longitude") && !obj.isNull("longitude")) obj.getDouble("longitude") else null,
-                            requesterId = obj.optString("requesterId", "")
+                            requesterId = obj.optString("requesterId", ""),
+                            createdAtMillis = reqCreated
                         )
                     )
                 }
             }
 
             // Notifications
-            prefs.getString("notifications_json", null)?.let {
-                val array = JSONArray(it)
-                _notifications.clear()
-                for (i in 0 until array.length()) {
-                    val obj = array.getJSONObject(i)
-                    val title = obj.getString("title")
-                    // Filter out legacy login/portal connection/new donor notifications
-                    if (title.contains("Blood Bank Portal Connected", ignoreCase = true) ||
-                        title.contains("Blood Bank Sign-In", ignoreCase = true) ||
-                        title.contains("New Donor Registered!", ignoreCase = true)
-                    ) {
-                        continue
-                    }
-                    _notifications.add(
-                        AppNotification(
-                            id = obj.getString("id"),
-                            title = obj.getString("title"),
-                            message = obj.getString("message"),
-                            timestamp = obj.getString("timestamp"),
-                            type = NotificationType.valueOf(obj.optString("type", "SYSTEM")),
-                            isRead = obj.optBoolean("isRead", false),
-                            targetScreen = obj.optString("targetScreen").takeIf { s -> s.isNotEmpty() },
-                            targetId = obj.optString("targetId").takeIf { s -> s.isNotEmpty() }
+            val notifsJson = prefs.getString("notifications_json", null) ?: fallbackPrefs.getString("notifications_json", null)
+            _notifications.clear()
+            val currentUid = _userProfile.value.id
+            val registeredAt = _userProfile.value.registeredAt.takeIf { it > 0L }
+                ?: prefs.getLong("registered_at_${currentUid}", 0L).takeIf { it > 0L }
+                ?: prefs.getLong("registered_at", 0L)
+
+            if (_isUserLoggedIn.value && currentUid.isNotBlank()) {
+                notifsJson?.let {
+                    val array = JSONArray(it)
+                    for (i in 0 until array.length()) {
+                        val obj = array.getJSONObject(i)
+                        val title = obj.getString("title")
+                        val notifRecipient = obj.optString("recipientId", "")
+                        val notifCreated = obj.optLong("createdAtMillis", 0L)
+
+                        if (notifRecipient.isNotBlank() && notifRecipient != currentUid) {
+                            continue
+                        }
+                        if (registeredAt > 0L && notifCreated > 0L && notifCreated < registeredAt) {
+                            continue
+                        }
+
+                        // Filter out legacy login/portal connection/new donor notifications and emergency broadcasts for users
+                        if (title.contains("Blood Bank Portal Connected", ignoreCase = true) ||
+                            title.contains("Blood Bank Sign-In", ignoreCase = true) ||
+                            title.contains("New Donor Registered!", ignoreCase = true) ||
+                            (_userProfile.value.role != "blood_bank" && (obj.optString("type", "") == "EMERGENCY" || title.contains("Blood Needed", ignoreCase = true)))
+                        ) {
+                            continue
+                        }
+                        _notifications.add(
+                            AppNotification(
+                                id = obj.getString("id"),
+                                title = obj.getString("title"),
+                                message = obj.getString("message"),
+                                timestamp = obj.getString("timestamp"),
+                                type = NotificationType.valueOf(obj.optString("type", "SYSTEM")),
+                                isRead = obj.optBoolean("isRead", false),
+                                targetScreen = obj.optString("targetScreen").takeIf { s -> s.isNotEmpty() },
+                                targetId = obj.optString("targetId").takeIf { s -> s.isNotEmpty() },
+                                recipientId = notifRecipient,
+                                createdAtMillis = notifCreated
+                            )
                         )
-                    )
+                    }
                 }
             }
+            updateUnreadCount()
 
             // Blood Bank Inventory Stock
             prefs.getString("blood_stock_json", null)?.let {
@@ -1739,21 +2441,37 @@ class BloodSyncRepository(private val context: Context) {
 
     fun refreshEmergencyRequests(onComplete: (Int) -> Unit = {}) {
         firebaseService.fetchEmergencyRequests { fetched ->
-            if (fetched.isNotEmpty()) {
-                val cleanList = fetched.filterNot {
-                    it.patientName.contains("Jane Doe", ignoreCase = true) ||
-                    it.hospitalName.contains("Metro General", ignoreCase = true) ||
-                    it.patientName.equals("any one", ignoreCase = true) ||
-                    it.hospitalName.equals("no one", ignoreCase = true) ||
-                    it.id.startsWith("emg_dummy")
+            val registeredAt = _userProfile.value.registeredAt.takeIf { it > 0L }
+                ?: prefs.getLong("registered_at_${_userProfile.value.id}", 0L).takeIf { it > 0L }
+                ?: prefs.getLong("registered_at", 0L)
+
+            val cleanList = fetched.filterNot {
+                it.patientName.contains("Jane Doe", ignoreCase = true) ||
+                it.hospitalName.contains("Metro General", ignoreCase = true) ||
+                it.patientName.equals("any one", ignoreCase = true) ||
+                it.hospitalName.equals("no one", ignoreCase = true) ||
+                it.id.startsWith("emg_dummy")
+            }.filter { req ->
+                // User's own emergency request: always keep
+                if (req.requesterId.isNotBlank() && req.requesterId == _userProfile.value.id) return@filter true
+
+                // Only active BROADCASTING emergencies
+                if (req.status != EmergencyStatus.BROADCASTING) return@filter false
+
+                // If user registered at a specific time, exclude any request created prior to registration
+                if (registeredAt > 0L) {
+                    val reqTime = req.requestedAt.toLongOrNull() ?: req.createdAtMillis
+                    reqTime >= registeredAt
+                } else {
+                    val now = System.currentTimeMillis()
+                    val reqTime = req.requestedAt.toLongOrNull() ?: req.createdAtMillis
+                    reqTime > 0L && (now - reqTime) <= 86400_000L
                 }
-                _emergencyRequests.clear()
-                _emergencyRequests.addAll(cleanList)
-                saveEmergencyToPrefs()
-                onComplete(_emergencyRequests.size)
-            } else {
-                onComplete(_emergencyRequests.size)
             }
+            _emergencyRequests.clear()
+            _emergencyRequests.addAll(cleanList)
+            saveEmergencyToPrefs()
+            onComplete(_emergencyRequests.size)
         }
     }
 

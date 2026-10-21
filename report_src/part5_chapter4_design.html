@@ -1,0 +1,1021 @@
+<!-- PAGE 18: CHAPTER 4 - SYSTEM DESIGN (PAGE 1 OF 12) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 4: SYSTEM DESIGN</span>
+    <span class="hdr-right">4.1 Multi-Tier System Architecture</span>
+  </div>
+
+  <div class="page-body">
+    <h1 class="ch-title"> Chapter 4: System Design</h1>
+
+    <h2 class="sec-title">4.1 High-Level Multi-Tier System Architecture</h2>
+
+    <p>The system architecture of <strong>BloodSync</strong> is formulated upon Clean Architecture and the <strong>MVI (Model-View-Intent) / MVVM (Model-View-ViewModel)</strong> design pattern. This architecture establishes strict separation of concerns, high cohesion, loose coupling, testability, and deterministic reactive data flow. The architecture is decomposed into four discrete tiers:</p>
+
+    <div class="diagram-container">
+      <div class="diagram-header">Fig 4.1: High-Level Multi-Tier System Architecture of BloodSync</div>
+      
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <!-- Presentation Layer -->
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; border-radius: 6px; padding: 8px 10px;">
+          <div style="font-weight: 700; color: #000000; font-size: 8.8pt; margin-bottom: 4px;">1. PRESENTATION LAYER (Jetpack Compose Material 3 & Navigation)</div>
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 7.8pt; text-align: center;">
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>Splash & Auth</strong><br/>Physics Drop & Dual Portals</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>Home & Dashboard</strong><br/>Hero Cards & Services Grid</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>Emergency SOS</strong><br/>Form, Radar & WhatsApp</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>Bank & Booking</strong><br/>Slots, Cooldown & Certs</div>
+          </div>
+        </div>
+
+        <div style="text-align: center; color: #000000; font-size: 9pt; line-height: 1;">▲ StateFlow UI State &nbsp;|&nbsp; ▼ UI Events / User Intents</div>
+
+        <!-- Domain Layer -->
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; border-radius: 6px; padding: 8px 10px;">
+          <div style="font-weight: 700; color: #000000; font-size: 8.8pt; margin-bottom: 4px;">2. DOMAIN & VIEWMODEL LAYER (State Management & Business Rules)</div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 7.8pt; text-align: center;">
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>BloodSyncViewModel</strong><br/>Single Source of UI State</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>ValidationHelper</strong><br/>Phone, Units, Blood Type Rules</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>DonationCooldownHelper</strong><br/>WHO 90-Day Recovery Math</div>
+          </div>
+        </div>
+
+        <div style="text-align: center; color: #000000; font-size: 9pt; line-height: 1;">▲ Domain Models & Flow Streams &nbsp;|&nbsp; ▼ Repository Method Calls</div>
+
+        <!-- Data Layer -->
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; border-radius: 6px; padding: 8px 10px;">
+          <div style="font-weight: 700; color: #000000; font-size: 8.8pt; margin-bottom: 4px;">3. DATA & REPOSITORY LAYER (Single Source of Truth)</div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 7.8pt; text-align: center;">
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>BloodSyncRepository</strong><br/>Cache & Cloud Arbitrator</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>FirebaseSyncService</strong><br/>Realtime Listeners & DB Ops</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>Retrofit API Client</strong><br/>OkHttp & Node.js Endpoints</div>
+          </div>
+        </div>
+
+        <div style="text-align: center; color: #000000; font-size: 9pt; line-height: 1;">▲ JSON Responses & Realtime Snapshots &nbsp;|&nbsp; ▼ HTTPS/TLS REST & WebSockets</div>
+
+        <!-- Cloud & Device Layer -->
+        <div style="background: #FFFFFF; border: 1px solid #000000; border-radius: 6px; padding: 8px 10px;">
+          <div style="font-weight: 700; color: #000000; font-size: 8.8pt; margin-bottom: 4px;">4. CLOUD BACKEND & HARDWARE SUBSYSTEMS</div>
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 7.8pt; text-align: center;">
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>Firebase Cloud</strong><br/>Firestore & Auth</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>Node.js Backend</strong><br/>JWT & Rate Limiting</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>FCM & Notifications</strong><br/>Push Notifications</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px; border-radius: 4px;"><strong>Device Hardware</strong><br/>GPS & WhatsApp URI</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p>This layered architectural pattern guarantees that changes within cloud endpoints or database structures do not contaminate UI composables. Data integrity and business rules are encapsulated entirely within the Domain and Repository tiers.</p>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 12</span>
+  </div>
+</div>
+
+<!-- PAGE 19: CHAPTER 4 - SYSTEM DESIGN (PAGE 2 OF 12) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 4: SYSTEM DESIGN</span>
+    <span class="hdr-right">4.2.1 UML Use Case Diagram</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">4.2.1 UML Use Case Diagram & Actor Descriptions</h2>
+
+    <p>The UML Use Case Diagram models the system's functional capabilities from the perspective of its primary external actors: <strong>Voluntary Blood Donor</strong>, <strong>Emergency Blood Seeker</strong>, <strong>Blood Bank Institution</strong>, and <strong>System Administrator</strong>.</p>
+
+    <div class="diagram-container">
+      <div class="diagram-header">Fig 4.2: UML Use Case Diagram for BloodSync System</div>
+      <div style="display: flex; justify-content: space-between; align-items: stretch; gap: 10px;">
+        <!-- Actors Column Left -->
+        <div style="width: 28%; display: flex; flex-direction: column; justify-content: space-around;">
+          <div class="diagram-card" style="border-left: 3.5px solid #000000;">
+            <strong> Voluntary Donor</strong>
+            <div style="font-size: 7.5pt; color: #000000;">• Register / Sign In<br/>• Toggle Volunteer Beacon<br/>• View Emergency SOS Radar<br/>• WhatsApp Direct Contact<br/>• Book Bank Slot<br/>• View 90-Day Cooldown<br/>• Download Certificate</div>
+          </div>
+
+          <div class="diagram-card" style="border-left: 3.5px solid #000000;">
+            <strong> Emergency Seeker</strong>
+            <div style="font-size: 7.5pt; color: #000000;">• Create Emergency SOS<br/>• Specify Units & Hospital<br/>• Broadcast via WhatsApp<br/>• Track Live SOS Status<br/>• Mark Request Fulfilled</div>
+          </div>
+        </div>
+
+        <!-- Boundary Box -->
+        <div style="flex: 1; border: 1.5px dashed #000000; border-radius: 6px; padding: 8px; background: #FFFFFF;">
+          <div style="text-align: center; font-weight: 700; color: #000000; font-size: 8.2pt; margin-bottom: 6px;">BloodSync System Boundary</div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 7.8pt;">
+            <div style="border: 1px solid #000000; padding: 4px; border-radius: 12px; text-align: center; background: #FFFFFF;">«use case»<br/><strong>Register / Auth</strong></div>
+            <div style="border: 1px solid #000000; padding: 4px; border-radius: 12px; text-align: center; background: #FFFFFF;">«use case»<br/><strong>Broadcast SOS</strong></div>
+            <div style="border: 1px solid #000000; padding: 4px; border-radius: 12px; text-align: center; background: #FFFFFF;">«use case»<br/><strong>Search Donors</strong></div>
+            <div style="border: 1px solid #000000; padding: 4px; border-radius: 12px; text-align: center; background: #FFFFFF;">«use case»<br/><strong>WhatsApp Bridge</strong></div>
+            <div style="border: 1px solid #000000; padding: 4px; border-radius: 12px; text-align: center; background: #FFFFFF;">«use case»<br/><strong>Book Bank Slot</strong></div>
+            <div style="border: 1px solid #000000; padding: 4px; border-radius: 12px; text-align: center; background: #FFFFFF;">«use case»<br/><strong>Enforce Cooldown</strong></div>
+            <div style="border: 1px solid #000000; padding: 4px; border-radius: 12px; text-align: center; background: #FFFFFF;">«use case»<br/><strong>Render Certificate</strong></div>
+            <div style="border: 1px solid #000000; padding: 4px; border-radius: 12px; text-align: center; background: #FFFFFF;">«use case»<br/><strong>Update Stock Count</strong></div>
+          </div>
+        </div>
+
+        <!-- Actors Column Right -->
+        <div style="width: 28%; display: flex; flex-direction: column; justify-content: space-around;">
+          <div class="diagram-card" style="border-left: 3.5px solid #000000;">
+            <strong> Blood Bank Staff</strong>
+            <div style="font-size: 7.5pt; color: #000000;">• Institutional Auth<br/>• Update Blood Stock<br/>• View Appointments<br/>• Reschedule / Cancel<br/>• Confirm Donation</div>
+          </div>
+
+          <div class="diagram-card" style="border-left: 3.5px solid #000000;">
+            <strong> System Admin</strong>
+            <div style="font-size: 7.5pt; color: #000000;">• Monitor Webhook Alerts<br/>• Trigger DB TTL Cleanup<br/>• Audit Rate Limits<br/>• Verify Bank License</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <table class="data-table" style="margin-top: 8px;">
+      <thead>
+        <tr>
+          <th>Use Case Identifier</th>
+          <th>Primary Actor</th>
+          <th>Preconditions & System Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>UC-01: Broadcast SOS</strong></td>
+          <td>Seeker / Patient</td>
+          <td>Precondition: User authenticated. Action: Writes emergency request record to Firestore, triggers FCM push notification and generates WhatsApp share text.</td>
+        </tr>
+        <tr>
+          <td><strong>UC-02: WhatsApp Bridge</strong></td>
+          <td>Donor / Seeker</td>
+          <td>Precondition: Donor contact available. Action: Constructs sanitized <code>https://api.whatsapp.com/send</code> intent with pre-filled message, launching native WhatsApp.</td>
+        </tr>
+        <tr>
+          <td><strong>UC-03: Cooldown Enforce</strong></td>
+          <td>System / Donor</td>
+          <td>Precondition: Donation completed. Action: Calculates <code>now + 90 days</code>; locks booking UI; presents countdown meter.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 13</span>
+  </div>
+</div>
+
+<!-- PAGE 20: CHAPTER 4 - SYSTEM DESIGN (PAGE 3 OF 12) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 4: SYSTEM DESIGN</span>
+    <span class="hdr-right">4.2.2 Activity Diagram — Emergency SOS</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">4.2.2 UML Activity Diagram: Emergency Blood SOS Broadcast Workflow</h2>
+
+    <p>This Activity Diagram illustrates the operational control flow for broadcasting an emergency blood request, from input validation to multi-channel donor dispatch and acknowledgment.</p>
+
+    <div class="diagram-container">
+      <div class="diagram-header">Fig 4.3: UML Activity Diagram — Emergency SOS Broadcast & Dispatch Pipeline</div>
+      
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 8pt;">
+        <div style="background: #FFFFFF; color: #FFFFFF; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;">●</div>
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 12px; border-radius: 4px; font-weight: 600;">User taps Floating SOS Button / Hero Card</div>
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 12px; border-radius: 4px;">User fills Patient Name, Blood Group, Units (1-10), Hospital, Phone & Urgency</div>
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; padding: 5px 12px; border-radius: 14px; font-weight: 700; color: #000000;">[ ValidationHelper Check: Phone & Units Valid? ]</div>
+        
+        <div style="display: flex; justify-content: center; gap: 40px; width: 100%;">
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div style="color: #000000; font-size: 7.5pt; font-weight: 700;">NO</div>
+            <div class="flow-arrow">▼</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 10px; border-radius: 4px; color: #000000;">Display Inline Error Toast (e.g. "Enter 10-digit Phone")</div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div style="color: #000000; font-size: 7.5pt; font-weight: 700;">YES</div>
+            <div class="flow-arrow">▼</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 12px; border-radius: 4px; font-weight: 600; color: #000000;">Generate UUID & Post to Cloud Firestore <code>blood_requests</code></div>
+          </div>
+        </div>
+
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 12px; border-radius: 4px;">Query Active Donors within Target Radius & Blood Compatibility Matrix</div>
+        <div class="flow-arrow">▼</div>
+        
+        <div style="display: flex; justify-content: center; gap: 15px; width: 90%;">
+          <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 8px; border-radius: 4px; flex: 1; text-align: center;">
+            <strong>Channel A: In-App Push</strong><br/>FCM High-Priority Alert
+          </div>
+          <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 8px; border-radius: 4px; flex: 1; text-align: center;">
+            <strong>Channel B: WhatsApp</strong><br/>Formatted SOS Share Text
+          </div>
+          <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 8px; border-radius: 4px; flex: 1; text-align: center;">
+            <strong>Channel C: Radar Map</strong><br/>Pulsating Beacon Display
+          </div>
+        </div>
+
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; padding: 4px 12px; border-radius: 14px; font-weight: 700; color: #000000;">[ Donor Responds / Accepts? ]</div>
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 12px; border-radius: 4px; font-weight: 600; color: #000000;">Update Status: "Acknowledged" ➔ "Fulfilled" ➔ Archive Request</div>
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 2px solid #FFFFFF; outline: 2px solid #000000; border-radius: 50%; width: 16px; height: 16px;"></div>
+      </div>
+    </div>
+
+    <p style="font-size: 8.8pt;">The workflow incorporates defensive state validation at every node. If the device suffers sudden cellular detachment during submission, the request is persisted into local Room cache and synchronized automatically upon connection resumption.</p>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 14</span>
+  </div>
+</div>
+
+<!-- PAGE 21: CHAPTER 4 - SYSTEM DESIGN (PAGE 4 OF 12) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 4: SYSTEM DESIGN</span>
+    <span class="hdr-right">4.2.2 Activity Diagram — Bank Booking</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">4.2.2 UML Activity Diagram: Blood Bank Slot Booking & Cooldown Verification</h2>
+
+    <p>This Activity Diagram depicts the clinical donor scheduling process, emphasizing the automated validation of the WHO 90-day recovery rule prior to appointment confirmation.</p>
+
+    <div class="diagram-container">
+      <div class="diagram-header">Fig 4.4: UML Activity Diagram — Blood Bank Appointment Scheduling & WHO Cooldown Check</div>
+      
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 8pt;">
+        <div style="background: #FFFFFF; color: #FFFFFF; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;">●</div>
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 12px; border-radius: 4px; font-weight: 600;">Donor selects "Book Slot" from Certified Blood Banks Directory</div>
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 12px; border-radius: 4px;">System queries <code>UserProfile.lastDonationDate</code> from Local Cache / Firestore</div>
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; padding: 5px 12px; border-radius: 14px; font-weight: 700; color: #000000;">[ DonationCooldownHelper: (CurrentDate - LastDonationDate) &gt;= 90 Days? ]</div>
+
+        <div style="display: flex; justify-content: center; gap: 30px; width: 100%;">
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div style="color: #000000; font-size: 7.5pt; font-weight: 700;">NO (&lt; 90 Days)</div>
+            <div class="flow-arrow">▼</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 10px; border-radius: 4px; color: #000000; text-align: center;">
+              Lock Date Picker<br/>Display Recovery Countdown Alert<br/>(e.g., "Eligible in 34 Days")
+            </div>
+            <div class="flow-arrow">▼</div>
+            <div style="color: #000000; font-size: 7.5pt;">Redirect to Education Guide</div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <div style="color: #000000; font-size: 7.5pt; font-weight: 700;">YES (&gt;= 90 Days / First Time)</div>
+            <div class="flow-arrow">▼</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 12px; border-radius: 4px; color: #000000; text-align: center;">
+              Unlock Interactive Date Picker & Time Slot Chips<br/>(09:00 AM – 05:00 PM)
+            </div>
+            <div class="flow-arrow">▼</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 10px; border-radius: 4px; text-align: center;">
+              Donor selects Date & Slot ➔ Taps "Confirm Appointment"
+            </div>
+            <div class="flow-arrow">▼</div>
+            <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 10px; border-radius: 4px; text-align: center;">
+              Write to <code>appointments</code> collection ➔ Dispatch In-App Confirmation
+            </div>
+          </div>
+        </div>
+
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 12px; border-radius: 4px;">Donor arrives at Blood Bank ➔ Clinical Staff Verifies & Completes Donation</div>
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 4px 12px; border-radius: 4px; font-weight: 600; color: #000000;">Reset Cooldown Clock (Day 0) ➔ Issue Digital Appreciation Certificate</div>
+        <div class="flow-arrow">▼</div>
+        <div style="background: #FFFFFF; border: 2px solid #FFFFFF; outline: 2px solid #000000; border-radius: 50%; width: 16px; height: 16px;"></div>
+      </div>
+    </div>
+
+    <p style="font-size: 8.8pt;">By programmatically guarding the date selection widget, the application eliminates manual administrative oversights and safeguards donor physiological recovery according to clinical best practices.</p>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 15</span>
+  </div>
+</div>
+
+<!-- PAGE 22: CHAPTER 4 - SYSTEM DESIGN (PAGE 5 OF 12) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 4: SYSTEM DESIGN</span>
+    <span class="hdr-right">4.2.3 UML Class Diagram</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">4.2.3 UML Class Diagram: Domain Entities & Architecture Hierarchy</h2>
+
+    <p>The UML Class Diagram defines the static structural model of BloodSync, showing relationships between domain models, the repository single source of truth, ViewModels, and cloud integration services.</p>
+
+    <div class="diagram-container">
+      <div class="diagram-header">Fig 4.5: UML Class Diagram of BloodSync Architecture</div>
+      
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 7.8pt;">
+        <!-- UserProfile Model -->
+        <div class="diagram-card">
+          <div style="background: #FFFFFF; padding: 2px 4px; font-weight: 700; color: #000000; border-radius: 2px;">class UserProfile</div>
+          <div style="font-family: Consolas; color: #000000; margin: 3px 0;">
+            + id: String<br/>
+            + fullName: String<br/>
+            + email: String<br/>
+            + phone: String<br/>
+            + bloodGroup: String<br/>
+            + dob: String<br/>
+            + age: Int<br/>
+            + gender: String<br/>
+            + city: String<br/>
+            + isVolunteer: Boolean<br/>
+            + lastDonationDate: String?
+          </div>
+        </div>
+
+        <!-- EmergencyRequest Model -->
+        <div class="diagram-card">
+          <div style="background: #FFFFFF; padding: 2px 4px; font-weight: 700; color: #000000; border-radius: 2px;">class EmergencyRequest</div>
+          <div style="font-family: Consolas; color: #000000; margin: 3px 0;">
+            + id: String<br/>
+            + patientName: String<br/>
+            + bloodGroup: String<br/>
+            + unitsRequired: Int<br/>
+            + hospitalName: String<br/>
+            + contactPhone: String<br/>
+            + urgency: String<br/>
+            + status: RequestStatus<br/>
+            + timestamp: Long<br/>
+            + requesterId: String
+          </div>
+        </div>
+
+        <!-- BloodBankInstitution Model -->
+        <div class="diagram-card">
+          <div style="background: #FFFFFF; padding: 2px 4px; font-weight: 700; color: #000000; border-radius: 2px;">class BloodBankInstitution</div>
+          <div style="font-family: Consolas; color: #000000; margin: 3px 0;">
+            + id: String<br/>
+            + bankName: String<br/>
+            + licenseNumber: String<br/>
+            + officialEmail: String<br/>
+            + phone: String<br/>
+            + city: String<br/>
+            + address: String<br/>
+            + bloodStock: Map&lt;String, Int&gt;
+          </div>
+        </div>
+
+        <!-- AppointmentBooking Model -->
+        <div class="diagram-card">
+          <div style="background: #FFFFFF; padding: 2px 4px; font-weight: 700; color: #000000; border-radius: 2px;">class AppointmentBooking</div>
+          <div style="font-family: Consolas; color: #000000; margin: 3px 0;">
+            + id: String<br/>
+            + bankId: String<br/>
+            + bankName: String<br/>
+            + donorId: String<br/>
+            + donorName: String<br/>
+            + scheduledDate: String<br/>
+            + timeSlot: String<br/>
+            + status: AppointmentStatus
+          </div>
+        </div>
+      </div>
+
+      <!-- Repository and ViewModel -->
+      <div style="margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 7.8pt;">
+        <div class="diagram-card" style="border: 1.5px solid #000000;">
+          <div style="background: #FFFFFF; padding: 2px 4px; font-weight: 700; color: #000000; border-radius: 2px;">class BloodSyncRepository</div>
+          <div style="font-family: Consolas; color: #000000; margin: 3px 0;">
+            - firebaseSync: FirebaseSyncService<br/>
+            - apiService: RetrofitApiService<br/>
+            + userProfileFlow: StateFlow&lt;UserProfile?&gt;<br/>
+            + emergencyRequestsFlow: StateFlow&lt;List&gt;<br/>
+            + broadcastEmergency(req: EmergencyRequest)<br/>
+            + bookAppointment(app: AppointmentBooking)<br/>
+            + verifyCooldown(donorId: String): Boolean
+          </div>
+        </div>
+
+        <div class="diagram-card" style="border: 1.5px solid #000000;">
+          <div style="background: #FFFFFF; padding: 2px 4px; font-weight: 700; color: #000000; border-radius: 2px;">class BloodSyncViewModel</div>
+          <div style="font-family: Consolas; color: #000000; margin: 3px 0;">
+            - repository: BloodSyncRepository<br/>
+            + uiState: StateFlow&lt;BloodSyncUiState&gt;<br/>
+            + onEvent(event: BloodSyncUiEvent)<br/>
+            + submitEmergencySOS(...)<br/>
+            + registerBloodBank(...)<br/>
+            + calculateAgeFromDob(dob: String): Int
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p style="font-size: 8.8pt;">All data classes are declared as Kotlin <code>@Immutable</code> or <code>data class</code> abstractions, guaranteeing predictable, thread-safe memory semantics across background coroutines.</p>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 16</span>
+  </div>
+</div>
+
+<!-- PAGE 23: CHAPTER 4 - SYSTEM DESIGN (PAGE 6 OF 12) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 4: SYSTEM DESIGN</span>
+    <span class="hdr-right">4.2.4 UML Sequence Diagram — SOS Alert</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">4.2.4 UML Sequence Diagram 1: Real-Time SOS Broadcast & Push Handshake</h2>
+
+    <p>This Sequence Diagram depicts the chronological interaction between the User (Seeker), Android UI, BloodSyncRepository, Firebase Cloud Firestore, FCM, and Active Community Donors.</p>
+
+    <div class="diagram-container">
+      <div class="diagram-header">Fig 4.6: UML Sequence Diagram — Emergency SOS Broadcast & Push Notification</div>
+      
+      <div style="font-family: Consolas, monospace; font-size: 7.6pt; line-height: 1.4; background: #FFFFFF; padding: 8px; border-radius: 4px; border: 1px solid #000000; white-space: pre;">
+Seeker(UI)         ViewModel         Repository       Firestore DB         FCM Service       Nearby Donor
+    |                  |                  |                |                    |                 |
+    |-- submitSOS() --&gt;|                  |                |                    |                 |
+    |                  |-- validate() ---&gt;|                |                    |                 |
+    |                  |                  |-- saveDoc() --&gt;|                    |                 |
+    |                  |                  |                |-- docCreated ----&gt; |                 |
+    |                  |                  |                |                    |-- PushAlert ---&gt;|
+    |                  |                  |&lt;-- success ----|                    |                 | (Phone Rings)
+    |                  |&lt;-- stateUpdate --|                |                    |                 |
+    |&lt;-- showToast() --|                  |                |                    |                 |
+    |                  |                  |                |                    |                 |
+    |-- shareWhatsApp()-------------------------------------------------------------------------&gt;| (Chat Opens)
+    |                  |                  |                |                    |                 |
+    |                  |                  |                |&lt;-- donorAccept() --------------------|
+    |                  |                  |&lt;-- snapshot --|                    |                 |
+    |&lt;-- updateRadar()--|                  |                |                    |                 |
+      </div>
+    </div>
+
+    <h3 class="subsec-title">Step-by-Step Chronological Execution</h3>
+    <ol style="font-size: 8.8pt;">
+      <li><strong>Invocation:</strong> The seeker completes the emergency form and presses <em>"Broadcast Emergency SOS"</em>.</li>
+      <li><strong>Validation:</strong> <code>BloodSyncViewModel</code> invokes <code>ValidationHelper</code> to verify mobile number format (10-13 digits) and unit bounds (1-10 units).</li>
+      <li><strong>Cloud Persistence:</strong> <code>BloodSyncRepository</code> dispatches an asynchronous coroutine write via <code>FirebaseSyncService</code> to the <code>blood_requests</code> Firestore collection with <code>status: 'OPEN'</code>.</li>
+      <li><strong>Push Notification Dispatch:</strong> Firestore triggers a cloud trigger to Firebase Cloud Messaging (FCM), which dispatches high-priority data payloads to registered volunteer donor tokens within the matching city/GPS perimeter.</li>
+      <li><strong>Direct WhatsApp Trigger:</strong> Simultaneously, the Android client generates a sanitized WhatsApp Intent containing pre-formatted patient and hospital details, enabling the seeker to broadcast directly to local emergency groups with 1 tap.</li>
+      <li><strong>Reactive State Update:</strong> When a donor acknowledges the broadcast, Firestore emits a real-time snapshot event, immediately updating the seeker's radar screen to show <em>"1 Donor Responding"</em>.</li>
+    </ol>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 17</span>
+  </div>
+</div>
+
+<!-- PAGE 24: CHAPTER 4 - SYSTEM DESIGN (PAGE 7 OF 12) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 4: SYSTEM DESIGN</span>
+    <span class="hdr-right">4.2.4 UML Sequence Diagram — Bank Auth</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">4.2.4 UML Sequence Diagram 2: Blood Bank Dual Authentication & JWT Session Handshake</h2>
+
+    <p>This Sequence Diagram details the institutional security workflow when a certified blood bank registers and authenticates via the dedicated institutional portal.</p>
+
+    <div class="diagram-container">
+      <div class="diagram-header">Fig 4.7: UML Sequence Diagram — Institutional Dual Portal Authentication & JWT Issuance</div>
+      
+      <div style="font-family: Consolas, monospace; font-size: 7.6pt; line-height: 1.4; background: #FFFFFF; padding: 8px; border-radius: 4px; border: 1px solid #000000; white-space: pre;">
+Bank Staff(App)     AuthScreen          Repository        Node.js Backend       Firestore DB     LoggerBot/Webhook
+    |                   |                   |                   |                    |                   |
+    |-- switchPortal()-&gt;|                   |                   |                    |                   |
+    |   [ Blood Bank] |                   |                   |                    |                   |
+    |                   |                   |                   |                    |                   |
+    |-- submitReg() ---&gt;|                   |                   |                    |                   |
+    |   (License, Org)  |-- registerBank()-&gt;|                   |                    |                   |
+    |                   |                   |-- POST /register-&gt;|                    |                   |
+    |                   |                   |                   |-- checkLicense ---&gt;|                   |
+    |                   |                   |                   |-- bcrypt.hash()    |                   |
+    |                   |                   |                   |-- saveRecord() ---&gt;|                   |
+    |                   |                   |                   |-- generateJWT()    |                   |
+    |                   |                   |                   |-- logAudit() -------------------------&gt;| (Discord Alert)
+    |                   |                   |&lt;-- 201 Created ---|                    |                   |
+    |                   |&lt;-- saveToken() ---|    {token, bank}  |                    |                   |
+    |&lt;-- OpenDashboard -|                   |                   |                    |                   |
+      </div>
+    </div>
+
+    <h3 class="subsec-title">Security & Role Segregation Guardrails</h3>
+    <ul>
+      <li><strong>Strict Zero-OAuth Institutional Rule:</strong> While voluntary individual donors may authenticate conveniently via Google OAuth, institutional blood banks are strictly barred from social logins. They must provide official government licenses, institutional email addresses, and cryptographic passwords.</li>
+      <li><strong>Salted Password Hashing:</strong> Passwords are never stored or transmitted in plain text. The Node.js controller executes <code>bcryptjs.hash(password, 12)</code> before writing to the database.</li>
+      <li><strong>Cryptographic JWT Sessions:</strong> Upon successful credentials verification, the server signs a JSON Web Token containing claims: <code>{ bankId, licenseNumber, role: 'blood_bank' }</code> with an expiry of 7 days.</li>
+      <li><strong>Audit Logging & Webhook Telemetry:</strong> Every institutional registration triggers an automated event dispatched to <code>loggerBotService.js</code>, notifying administrative Discord/Slack channels with the institution's license details for manual accreditation audits.</li>
+    </ul>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 18</span>
+  </div>
+</div>
+
+<!-- PAGE 25: CHAPTER 4 - SYSTEM DESIGN (PAGE 8 OF 12) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 4: SYSTEM DESIGN</span>
+    <span class="hdr-right">4.2.5 UML State Machine Diagram</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">4.2.5 UML State Machine Diagram: Emergency SOS Lifecycle & Donor Cooldown</h2>
+
+    <p>The state transitions of BloodSync ensure predictable entity behavior throughout their lifecycle. Below are the State Machine models for an Emergency Request and a Donor’s Medical Cooldown.</p>
+
+    <div class="diagram-container" style="margin-bottom: 12px;">
+      <div class="diagram-header">Fig 4.8 (A): State Machine Diagram — Emergency Request Lifecycle</div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 7.8pt;">
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; padding: 6px 8px; border-radius: 6px; text-align: center;">
+          <strong>STATE: DRAFT</strong><br/>Form input active
+        </div>
+        <div class="flow-arrow">➔</div>
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; padding: 6px 8px; border-radius: 6px; text-align: center;">
+          <strong>STATE: OPEN</strong><br/>Broadcasted on cloud
+        </div>
+        <div class="flow-arrow">➔</div>
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; padding: 6px 8px; border-radius: 6px; text-align: center;">
+          <strong>STATE: ACKNOWLEDGED</strong><br/>Donor responding
+        </div>
+        <div class="flow-arrow">➔</div>
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; padding: 6px 8px; border-radius: 6px; text-align: center;">
+          <strong>STATE: FULFILLED</strong><br/>Transfusion complete
+        </div>
+      </div>
+      <div style="font-size: 8pt; color: #000000; text-align: center; margin-top: 4px;">
+        <em>Transitions: [Validation Pass] ➔ [Cloud Sync] ➔ [Donor Connects] ➔ [Donation Verified / Timeout Expire]</em>
+      </div>
+    </div>
+
+    <div class="diagram-container">
+      <div class="diagram-header">Fig 4.8 (B): State Machine Diagram — Donor 90-Day Medical Recovery Cooldown</div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 7.8pt;">
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; padding: 6px 10px; border-radius: 6px; text-align: center;">
+          <strong>ELIGIBLE STATE</strong><br/>
+          Cooldown = 0 Days<br/>
+          (Beacon Active & Slots Open)
+        </div>
+        <div class="flow-arrow">➔ [Donation Event] ➔</div>
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; padding: 6px 10px; border-radius: 6px; text-align: center;">
+          <strong>LOCKED COOLDOWN STATE</strong><br/>
+          Days 1 to 89<br/>
+          (Date Picker Locked & Meter Ticks)
+        </div>
+        <div class="flow-arrow">➔ [90 Days Elapsed] ➔</div>
+        <div style="background: #FFFFFF; border: 1.5px solid #000000; padding: 6px 10px; border-radius: 6px; text-align: center;">
+          <strong>RESTORED ELIGIBLE</strong><br/>
+          Cooldown Expired<br/>
+          (Eligible for Next Donation)
+        </div>
+      </div>
+    </div>
+
+    <table class="data-table" style="margin-top: 8px;">
+      <thead>
+        <tr>
+          <th>Current State</th>
+          <th>Trigger Event</th>
+          <th>Guard Condition</th>
+          <th>Next State & Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>OPEN</strong></td>
+          <td>Donor taps "Respond via WhatsApp"</td>
+          <td><code>request.status == OPEN</code></td>
+          <td><strong>ACKNOWLEDGED:</strong> Decrement needed counter, notify requester.</td>
+        </tr>
+        <tr>
+          <td><strong>OPEN / ACK</strong></td>
+          <td>Seeker clicks "Mark Fulfilled"</td>
+          <td><code>currentUserId == requesterId</code></td>
+          <td><strong>FULFILLED:</strong> Archive from active radar, remove push alerts.</td>
+        </tr>
+        <tr>
+          <td><strong>ELIGIBLE</strong></td>
+          <td>Hospital logs completed donation</td>
+          <td><code>donationVerified == true</code></td>
+          <td><strong>LOCKED:</strong> Set <code>lastDonationDate = today</code>, lock booking for 90 days.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 19</span>
+  </div>
+</div>
+
+<!-- PAGE 26: CHAPTER 4 - SYSTEM DESIGN (PAGE 9 OF 12) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 4: SYSTEM DESIGN</span>
+    <span class="hdr-right">4.3 Data Flow Diagrams (DFD)</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">4.3 Data Flow Diagrams (DFD Level 0, Level 1 & Level 2)</h2>
+
+    <h3 class="subsec-title">1. DFD Level 0 (Context Level Diagram)</h3>
+    <p>The Context Diagram models the boundary of BloodSync with respect to all external entities exchanging data with the system.</p>
+
+    <div class="diagram-container">
+      <div class="diagram-header">Fig 4.9 (A): DFD Level 0 — Context Level Diagram</div>
+      <div style="font-family: Consolas, monospace; font-size: 7.5pt; line-height: 1.4; background: #FFFFFF; padding: 6px; border-radius: 4px; border: 1px solid #000000; white-space: pre;">
+ [Voluntary Donor]  ---(Reg Details / Availability)---&gt; [                    ]  ---(SOS Push Alerts)----&gt; [Voluntary Donor]
+ [Emergency Seeker] ---(Emergency Blood SOS Request)--&gt; [     BLOODSYNC      ]  ---(Matched Donors)-----&gt; [Emergency Seeker]
+ [Blood Bank Staff] ---(Stock Counts / Camp Updates)--&gt; [    CORE SYSTEM     ]  ---(Booked Slots List)--&gt; [Blood Bank Staff]
+ [Admin Moderator]  ---(Audit Queries / TTL Purge)----&gt; [   (Level 0 Engine) ]  ---(Telemetry Webhooks)-&gt; [Discord / Slack]
+      </div>
+    </div>
+
+    <h3 class="subsec-title">2. DFD Level 1 (Major Subsystem Decomposition)</h3>
+    <p>Decomposes the core system into 5 discrete functional processes interacting with shared cloud data stores:</p>
+
+    <div class="diagram-container">
+      <div class="diagram-header">Fig 4.9 (B): DFD Level 1 — Subsystem Process Flow</div>
+      <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; font-size: 7.4pt; text-align: center;">
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 5px; border-radius: 4px;">
+          <strong>Process 1.0</strong><br/>Identity & Dual Auth
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 5px; border-radius: 4px;">
+          <strong>Process 2.0</strong><br/>SOS Broadcast Dispatch
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 5px; border-radius: 4px;">
+          <strong>Process 3.0</strong><br/>Proximity Radar Matching
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 5px; border-radius: 4px;">
+          <strong>Process 4.0</strong><br/>Slot Booking & Cooldown
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #000000; padding: 5px; border-radius: 4px;">
+          <strong>Process 5.0</strong><br/>Certificate Rendering
+        </div>
+      </div>
+      <div style="text-align: center; font-size: 7.8pt; color: #000000; margin-top: 6px;">
+        <em>Interconnected Stores: [D1: users] | [D2: blood_requests] | [D3: blood_banks] | [D4: appointments] | [D5: audit_logs]</em>
+      </div>
+    </div>
+
+    <h3 class="subsec-title">3. DFD Level 2 (Detailed SOS Proximity Matching)</h3>
+    <p>Process 3.0 decomposes into: (3.1) Extract Target Hospital Latitude/Longitude; (3.2) Fetch Active Donors with <code>isVolunteer == true</code>; (3.3) Filter Compatible Blood Groups; (3.4) Compute Haversine Distance (Radius &lt;= 25 km); (3.5) Verify Cooldown &gt;= 90 Days; (3.6) Output Sorted Donor Candidates to UI Radar.</p>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 20</span>
+  </div>
+</div>
+
+<!-- PAGE 27: CHAPTER 4 - SYSTEM DESIGN (PAGE 10 OF 12) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 4: SYSTEM DESIGN</span>
+    <span class="hdr-right">4.4 Entity-Relationship (ER) Diagram</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">4.4 Entity-Relationship (ER) Diagram & Relational Entity Mappings</h2>
+
+    <p>The ER Diagram maps entity structures, key constraints, and relational cardinalities across the BloodSync data model:</p>
+
+    <div class="diagram-container">
+      <div class="diagram-header">Fig 4.10: Entity-Relationship Diagram of BloodSync Data Architecture</div>
+      
+      <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 7.5pt;">
+        <!-- Entity USER -->
+        <div class="diagram-card" style="flex: 1;">
+          <div style="font-weight: 700; color: #000000; border-bottom: 1px solid #000000; padding-bottom: 2px;">ENTITY: USER</div>
+          <div><strong>PK: user_id (UUID)</strong></div>
+          <div>• full_name: VARCHAR</div>
+          <div>• email: VARCHAR (UNIQUE)</div>
+          <div>• phone: VARCHAR(15)</div>
+          <div>• blood_group: VARCHAR(4)</div>
+          <div>• dob: DATE</div>
+          <div>• age: INT</div>
+          <div>• city: VARCHAR(50)</div>
+          <div>• is_volunteer: BOOLEAN</div>
+          <div>• last_donation_date: DATE</div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; justify-content: center; font-size: 7.5pt; font-weight: 700; color: #000000;">
+          <div>1</div>
+          <div>▼ creates</div>
+          <div>N</div>
+        </div>
+
+        <!-- Entity BLOOD_REQUEST -->
+        <div class="diagram-card" style="flex: 1;">
+          <div style="font-weight: 700; color: #000000; border-bottom: 1px solid #000000; padding-bottom: 2px;">ENTITY: BLOOD_REQUEST</div>
+          <div><strong>PK: request_id (UUID)</strong></div>
+          <div><strong>FK: requester_id ➔ USER</strong></div>
+          <div>• patient_name: VARCHAR</div>
+          <div>• blood_group: VARCHAR(4)</div>
+          <div>• units_needed: INT</div>
+          <div>• hospital_name: VARCHAR</div>
+          <div>• contact_phone: VARCHAR</div>
+          <div>• urgency: VARCHAR(10)</div>
+          <div>• status: VARCHAR(15)</div>
+          <div>• created_at: TIMESTAMP</div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; justify-content: center; font-size: 7.5pt; font-weight: 700; color: #000000;">
+          <div>N</div>
+          <div>▲ schedules</div>
+          <div>1</div>
+        </div>
+
+        <!-- Entity BLOOD_BANK -->
+        <div class="diagram-card" style="flex: 1;">
+          <div style="font-weight: 700; color: #000000; border-bottom: 1px solid #000000; padding-bottom: 2px;">ENTITY: BLOOD_BANK</div>
+          <div><strong>PK: bank_id (UUID)</strong></div>
+          <div>• bank_name: VARCHAR</div>
+          <div>• license_no: VARCHAR (UNIQUE)</div>
+          <div>• official_email: VARCHAR</div>
+          <div>• phone: VARCHAR(15)</div>
+          <div>• city: VARCHAR(50)</div>
+          <div>• address: TEXT</div>
+          <div>• password_hash: VARCHAR</div>
+          <div>• stock_data: JSON_MAP</div>
+        </div>
+      </div>
+
+      <!-- Relational Bridge -->
+      <div style="margin-top: 8px; display: flex; justify-content: space-around; gap: 8px; font-size: 7.5pt;">
+        <div class="diagram-card" style="flex: 1;">
+          <div style="font-weight: 700; color: #000000; border-bottom: 1px solid #000000; padding-bottom: 2px;">ENTITY: APPOINTMENT</div>
+          <div><strong>PK: appointment_id (UUID)</strong></div>
+          <div><strong>FK: donor_id ➔ USER</strong></div>
+          <div><strong>FK: bank_id ➔ BLOOD_BANK</strong></div>
+          <div>• scheduled_date: DATE</div>
+          <div>• time_slot: VARCHAR(20)</div>
+          <div>• status: VARCHAR(15)</div>
+        </div>
+
+        <div class="diagram-card" style="flex: 1;">
+          <div style="font-weight: 700; color: #000000; border-bottom: 1px solid #000000; padding-bottom: 2px;">ENTITY: CERTIFICATE</div>
+          <div><strong>PK: certificate_id (UUID)</strong></div>
+          <div><strong>FK: donor_id ➔ USER</strong></div>
+          <div>• donor_name: VARCHAR</div>
+          <div>• units_donated: INT</div>
+          <div>• issue_date: DATE</div>
+          <div>• verification_hash: VARCHAR(64)</div>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="subsec-title">Cardinality Relationships</h3>
+    <ul style="font-size: 8.8pt;">
+      <li><strong>USER to BLOOD_REQUEST (1 : N):</strong> A single user may create multiple emergency requests over time; each request belongs strictly to one initiating user.</li>
+      <li><strong>USER to APPOINTMENT (1 : N):</strong> A voluntary donor can schedule multiple appointments across distinct quarterly donation cycles.</li>
+      <li><strong>BLOOD_BANK to APPOINTMENT (1 : N):</strong> A licensed blood bank hosts multiple donor appointments within its available daily capacity.</li>
+    </ul>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 21</span>
+  </div>
+</div>
+
+<!-- PAGE 28: CHAPTER 4 - SYSTEM DESIGN (PAGE 11 OF 12) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 4: SYSTEM DESIGN</span>
+    <span class="hdr-right">4.5 Firestore Schema & Data Dictionaries</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">4.5 Cloud Firestore Database Schema & Comprehensive Data Dictionaries</h2>
+
+    <p>BloodSync utilizes <strong>Google Cloud Firestore</strong> as its primary document-oriented NoSQL database. Documents are organized into high-performance root collections structured as follows:</p>
+
+    <h3 class="subsec-title">1. Data Dictionary: Collection <code>users</code></h3>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Field Name</th>
+          <th>Data Type</th>
+          <th>Null / Optional</th>
+          <th>Description & Validation Constraints</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>id</code></td>
+          <td>String</td>
+          <td>NOT NULL</td>
+          <td>Firebase Authentication User UID (Primary Key).</td>
+        </tr>
+        <tr>
+          <td><code>fullName</code></td>
+          <td>String</td>
+          <td>NOT NULL</td>
+          <td>Donor / User full legal name (Min 2 chars).</td>
+        </tr>
+        <tr>
+          <td><code>email</code></td>
+          <td>String</td>
+          <td>NOT NULL</td>
+          <td>Unique validated email address (Normalized lowercase).</td>
+        </tr>
+        <tr>
+          <td><code>phone</code></td>
+          <td>String</td>
+          <td>NOT NULL</td>
+          <td>10-digit mobile number for emergency contact.</td>
+        </tr>
+        <tr>
+          <td><code>bloodGroup</code></td>
+          <td>String</td>
+          <td>NOT NULL</td>
+          <td>One of: A+, A-, B+, B-, AB+, AB-, O+, O-.</td>
+        </tr>
+        <tr>
+          <td><code>dob</code></td>
+          <td>String</td>
+          <td>NOT NULL</td>
+          <td>Format: <code>DD/MM/YYYY</code> with DatePickerDialog verification.</td>
+        </tr>
+        <tr>
+          <td><code>age</code></td>
+          <td>Number (Int)</td>
+          <td>NOT NULL</td>
+          <td>Auto-calculated age; constrained between 15 and 65 years.</td>
+        </tr>
+        <tr>
+          <td><code>isVolunteer</code></td>
+          <td>Boolean</td>
+          <td>NOT NULL</td>
+          <td>Controls appearance on public emergency radar.</td>
+        </tr>
+        <tr>
+          <td><code>lastDonationDate</code></td>
+          <td>String?</td>
+          <td>NULLABLE</td>
+          <td>ISO date string; basis for 90-day cooldown enforcement.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 class="subsec-title" style="margin-top: 10px;">2. Data Dictionary: Collection <code>blood_requests</code></h3>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Field Name</th>
+          <th>Data Type</th>
+          <th>Description & Constraints</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>id</code></td>
+          <td>String</td>
+          <td>UUID generated at broadcast creation.</td>
+        </tr>
+        <tr>
+          <td><code>patientName</code></td>
+          <td>String</td>
+          <td>Hospitalized patient identification name.</td>
+        </tr>
+        <tr>
+          <td><code>bloodGroup</code></td>
+          <td>String</td>
+          <td>Target requested blood group required for patient.</td>
+        </tr>
+        <tr>
+          <td><code>unitsRequired</code></td>
+          <td>Number (Int)</td>
+          <td>Constrained between 1 and 10 units.</td>
+        </tr>
+        <tr>
+          <td><code>hospitalName</code></td>
+          <td>String</td>
+          <td>Name and branch of clinical facility (e.g. "GK General Hospital, Bhuj").</td>
+        </tr>
+        <tr>
+          <td><code>urgency</code></td>
+          <td>String</td>
+          <td>One of: <code>CRITICAL (Immediate)</code>, <code>URGENT (24h)</code>, <code>STANDARD</code>.</td>
+        </tr>
+        <tr>
+          <td><code>status</code></td>
+          <td>String</td>
+          <td>Lifecycle: <code>OPEN</code> ➔ <code>ACKNOWLEDGED</code> ➔ <code>FULFILLED</code>.</td>
+        </tr>
+        <tr>
+          <td><code>createdAt</code></td>
+          <td>Timestamp</td>
+          <td>Firestore server timestamp for TTL expiry queries.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 22</span>
+  </div>
+</div>
+
+<!-- PAGE 29: CHAPTER 4 - SYSTEM DESIGN (PAGE 12 OF 12) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 4: SYSTEM DESIGN</span>
+    <span class="hdr-right">4.6 UI/UX Design System</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">4.6 UI/UX Design System, Color Tokens & Material 3 Guidelines</h2>
+
+    <p>To provide a visually stunning, calm, and trustworthy environment during medical crises, BloodSync implements a custom, hardened design system rooted in <strong>Google Material Design 3 (Material You)</strong>:</p>
+
+    <div class="diagram-grid" style="grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0;">
+      <div style="background: #FFFFFF; color: #000000; padding: 8px; border-radius: 6px; text-align: center; font-size: 7.8pt; border: 1px solid #000000;">
+        <strong>Primary Color</strong><br/>Crimson (#C9382B)<br/>Hero & SOS Triggers
+      </div>
+      <div style="background: #FFFFFF; color: #000000; padding: 8px; border-radius: 6px; text-align: center; font-size: 7.8pt; border: 1px solid #000000;">
+        <strong>Text Primary</strong><br/>Charcoal (#111827)<br/>Headings & Text
+      </div>
+      <div style="background: #FFFFFF; color: #000000; padding: 8px; border-radius: 6px; text-align: center; font-size: 7.8pt; border: 1px solid #000000;">
+        <strong>Accent Verified</strong><br/>Emerald (#16A34A)<br/>WhatsApp & Verified
+      </div>
+      <div style="background: #FFFFFF; color: #000000; padding: 8px; border-radius: 6px; text-align: center; font-size: 7.8pt; border: 1px solid #000000;">
+        <strong>Surface Light</strong><br/>Clean White (#FFFFFF)<br/>Card Backgrounds
+      </div>
+    </div>
+
+    <h3 class="subsec-title">Typography Hierarchy</h3>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Style Token</th>
+          <th>Font Family</th>
+          <th>Size & Weight</th>
+          <th>Usage Context</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>displayLarge</code></td>
+          <td>Inter / Segoe UI</td>
+          <td>32sp / 800 ExtraBold</td>
+          <td>Splash Title & Hero Showcase Banner</td>
+        </tr>
+        <tr>
+          <td><code>headlineMedium</code></td>
+          <td>Inter / Segoe UI</td>
+          <td>20sp / 700 Bold</td>
+          <td>Screen Titles (Emergency, Blood Banks, Certificate)</td>
+        </tr>
+        <tr>
+          <td><code>titleMedium</code></td>
+          <td>Inter / Segoe UI</td>
+          <td>16sp / 600 SemiBold</td>
+          <td>Card Titles & Section Headers</td>
+        </tr>
+        <tr>
+          <td><code>bodyMedium</code></td>
+          <td>Inter / Segoe UI</td>
+          <td>14sp / 400 Regular</td>
+          <td>Body text, instructions & description paragraphs</td>
+        </tr>
+        <tr>
+          <td><code>labelSmall</code></td>
+          <td>JetBrains Mono</td>
+          <td>11sp / 600 SemiBold</td>
+          <td>Blood Group Pills & Certificate Verification Hash</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 class="subsec-title" style="margin-top: 10px;">Keyboard & Insets Ergonomics</h3>
+    <p>One of the most persistent usability flaws in Android forms is viewport obstruction when the software keyboard opens. BloodSync resolves this via <code>Modifier.imePadding()</code> and <code>Modifier.navigationBarsPadding()</code>, ensuring that all 5 input cards in the Emergency SOS form scroll seamlessly without clipping behind the bottom navigation dock.</p>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 23</span>
+  </div>
+</div>

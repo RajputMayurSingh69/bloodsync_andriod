@@ -1,0 +1,706 @@
+@page {
+  size: A4 portrait;
+  margin: 14mm 16mm 14mm 16mm;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Times New Roman', Times, serif !important;
+  color: #000000 !important;
+  background-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+html, body {
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  font-family: 'Times New Roman', Times, serif !important;
+  color: #000000 !important;
+  line-height: 1.45;
+  font-size: 11pt !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Page Containers - White paper sheets */
+.report-page {
+  width: 100%;
+  min-height: 260mm;
+  box-sizing: border-box;
+  position: relative;
+  page-break-after: always;
+  break-after: page;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 3mm;
+  padding-bottom: 3mm;
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+}
+
+/* Front Cover Page - Academic Centered & Balanced */
+.cover-page {
+  width: 100%;
+  height: 268mm;
+  min-height: 268mm;
+  max-height: 268mm;
+  box-sizing: border-box;
+  page-break-after: always;
+  break-after: page;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+  text-align: center;
+  padding: 16mm 18mm 14mm 18mm;
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  overflow: hidden;
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+.cover-header-block {
+  margin: 0;
+}
+
+.cover-title {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 24pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  letter-spacing: 0.8px;
+  margin-bottom: 4px;
+  line-height: 1.15;
+}
+
+.cover-subtitle {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 15pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  letter-spacing: 0.3px;
+}
+
+.cover-submitted-by-block {
+  margin: 0;
+}
+
+.cover-subby-hdr {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 13.5pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  margin-bottom: 6px;
+}
+
+.cover-students {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cover-student-name {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 12.5pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+}
+
+.cover-degree-block {
+  margin: 0;
+}
+
+.cover-req-text {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 11pt !important;
+  color: #000000 !important;
+  max-width: 520px;
+  margin: 0 auto 5px auto;
+  line-height: 1.35;
+}
+
+.cover-degree {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 15.5pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  margin-bottom: 3px;
+}
+
+.cover-discipline {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 13.5pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  margin-bottom: 6px;
+}
+
+.cover-guide {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 13.5pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+}
+
+.cover-org-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+
+.cover-org-label {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 12pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+}
+
+.cover-logo-img {
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+  margin: 2px 0;
+  border: none !important;
+}
+
+.cover-org-name {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 13.5pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  max-width: 540px;
+  line-height: 1.25;
+}
+
+.cover-org-location {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 11.5pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+}
+
+.cover-year {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 11.5pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  margin-top: 2px;
+}
+
+/* Headers & Footers - Academic Black & White */
+.page-header {
+  border-bottom: 1px solid #000000;
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 9pt !important;
+  color: #000000 !important;
+  font-weight: bold;
+}
+
+.page-header .hdr-left {
+  font-weight: bold;
+  color: #000000 !important;
+}
+
+.page-header .hdr-right {
+  color: #000000 !important;
+}
+
+.page-body {
+  flex: 1 0 auto;
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+.page-footer {
+  border-top: 1px solid #000000;
+  padding-top: 4px;
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 9pt !important;
+  color: #000000 !important;
+}
+
+.page-footer .ftr-left {
+  color: #000000 !important;
+}
+
+.page-footer .ftr-right {
+  font-weight: bold;
+  color: #000000 !important;
+}
+
+/* Titles: 16 pt */
+h1.ch-title {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 16pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  border-bottom: 1.5px solid #000000;
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+  letter-spacing: -0.2px;
+}
+
+/* Headings: 14 pt */
+h2.sec-title {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 14pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  margin-top: 10px;
+  margin-bottom: 6px;
+  border-left: 3px solid #000000;
+  padding-left: 6px;
+}
+
+h3.subsec-title {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 14pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  margin-top: 8px;
+  margin-bottom: 5px;
+}
+
+h4.subsubsec-title {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 14pt !important;
+  font-weight: bold !important;
+  color: #000000 !important;
+  margin-top: 6px;
+  margin-bottom: 3px;
+}
+
+/* Paragraphs: 11 pt */
+p {
+  font-family: 'Times New Roman', Times, serif !important;
+  margin-bottom: 8px;
+  text-align: justify;
+  text-justify: inter-word;
+  line-height: 1.45;
+  font-size: 11pt !important;
+  color: #000000 !important;
+}
+
+ul, ol {
+  font-family: 'Times New Roman', Times, serif !important;
+  margin-left: 20px;
+  margin-bottom: 8px;
+  color: #000000 !important;
+  font-size: 11pt !important;
+}
+
+li {
+  font-family: 'Times New Roman', Times, serif !important;
+  margin-bottom: 3px;
+  text-align: justify;
+  color: #000000 !important;
+  font-size: 11pt !important;
+  line-height: 1.4;
+}
+
+/* Callout Box / Cards - Academic Clean Black & White */
+.callout, .note-box, .info-box {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 1px solid #000000;
+  border-left: 3px solid #000000;
+  border-radius: 0 !important;
+  padding: 8px 12px;
+  margin: 8px 0;
+  color: #000000 !important;
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+.callout-title {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-weight: bold;
+  color: #000000 !important;
+  font-size: 12pt !important;
+  margin-bottom: 3px;
+}
+
+/* Tables - Academic Clean Black & White */
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 9.5pt !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #000000 !important;
+}
+
+table.data-table th {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #000000 !important;
+  font-weight: bold;
+  padding: 4px 7px;
+  border: 1px solid #000000 !important;
+  text-align: left;
+  font-size: 10pt !important;
+}
+
+table.data-table td {
+  padding: 4px 7px;
+  border: 1px solid #000000 !important;
+  vertical-align: top;
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #000000 !important;
+  font-size: 9.5pt !important;
+}
+
+table.data-table tr:nth-child(even) td {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+/* Badges - Academic Black Outline */
+.badge-pass, .badge-pill, .badge-blue {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #000000 !important;
+  font-weight: bold;
+  padding: 1px 6px;
+  border-radius: 0 !important;
+  font-size: 8.5pt !important;
+  display: inline-block;
+  border: 1px solid #000000;
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+/* Code Blocks - Academic Monochrome */
+.code-block {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 1px solid #000000;
+  border-left: 3px solid #000000;
+  border-radius: 0 !important;
+  padding: 6px 10px;
+  margin: 6px 0;
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 8.5pt !important;
+  line-height: 1.35;
+  color: #000000 !important;
+  white-space: pre;
+  overflow-x: hidden;
+}
+
+.code-title {
+  font-family: 'Times New Roman', Times, serif !important;
+  font-size: 10pt !important;
+  font-weight: bold;
+  color: #000000 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  padding: 2px 8px;
+  border: 1px solid #000000;
+  border-bottom: none;
+  display: inline-block;
+  margin-top: 4px;
+}
+
+/* Diagram Boxes - Clean Black & White */
+.diagram-container {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 1px solid #000000;
+  border-radius: 0 !important;
+  padding: 12px 14px;
+  margin: 10px 0;
+  color: #000000 !important;
+}
+
+.diagram-header {
+  font-weight: 700;
+  color: #000000 !important;
+  font-size: 10pt !important;
+  margin-bottom: 8px;
+  text-align: center;
+  border-bottom: 1px dashed #000000;
+  padding-bottom: 4px;
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+.diagram-grid {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.diagram-card {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 1px solid #000000;
+  border-radius: 0 !important;
+  padding: 8px 10px;
+  font-size: 8.5pt !important;
+  color: #000000 !important;
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+.diagram-card-title {
+  font-weight: 700;
+  color: #000000 !important;
+  margin-bottom: 3px;
+  font-size: 9.5pt !important;
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+.diagram-flow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.flow-step {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 1px solid #000000;
+  border-radius: 0 !important;
+  padding: 6px 8px;
+  text-align: center;
+  flex: 1;
+  font-size: 8.5pt !important;
+  color: #000000 !important;
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+.flow-step-title {
+  font-weight: 700;
+  color: #000000 !important;
+  font-size: 9pt !important;
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+.flow-arrow {
+  color: #000000 !important;
+  font-weight: 900;
+  font-size: 11pt !important;
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+/* Certificate Styles - Classic Double Black Border */
+.cert-border {
+  border: 3px double #000000;
+  border-radius: 0 !important;
+  padding: 16px 20px;
+  height: 98%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #000000 !important;
+}
+
+.cert-header {
+  text-align: center;
+  border-bottom: 1.5px solid #000000;
+  padding-bottom: 10px;
+  margin-bottom: 15px;
+}
+
+.cert-header h2 {
+  font-size: 16pt !important;
+  font-weight: 800;
+  color: #000000 !important;
+  letter-spacing: 1px;
+}
+
+.cert-header h3 {
+  font-size: 14pt !important;
+  font-weight: 700;
+  color: #000000 !important;
+  margin-bottom: 2px;
+}
+
+.cert-header p {
+  font-size: 9pt !important;
+  color: #000000 !important;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.cert-body {
+  font-size: 10.5pt !important;
+  line-height: 1.6;
+  text-align: justify;
+  color: #000000 !important;
+}
+
+.cert-body p {
+  margin-bottom: 14px;
+  color: #000000 !important;
+}
+
+.cert-signatures {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 25px;
+  padding-top: 10px;
+}
+
+.sig-box {
+  text-align: center;
+  width: 30%;
+}
+
+.sig-line {
+  border-top: 1.2px solid #000000;
+  margin-top: 35px;
+  margin-bottom: 6px;
+}
+
+.sig-title {
+  font-size: 9pt !important;
+  font-weight: 700;
+  color: #000000 !important;
+}
+
+.sig-subtitle {
+  font-size: 8.5pt !important;
+  color: #000000 !important;
+}
+
+.stamp-box {
+  border: 1.5px dashed #000000;
+  border-radius: 50%;
+  width: 75px;
+  height: 75px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 7.5pt !important;
+  color: #000000 !important;
+  text-align: center;
+  margin: 0 auto 10px auto;
+}
+
+/* Table of Contents - Academic Monochrome */
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.toc-item {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 7px;
+  font-size: 9.5pt !important;
+  color: #000000 !important;
+}
+
+.toc-item.ch-level {
+  font-weight: 700;
+  color: #000000 !important;
+  font-size: 10.5pt !important;
+  margin-top: 9px;
+  margin-bottom: 4px;
+}
+
+.toc-item.sec-level {
+  padding-left: 14px;
+  font-weight: 600;
+  color: #000000 !important;
+}
+
+.toc-item.subsec-level {
+  padding-left: 28px;
+  color: #000000 !important;
+  font-size: 9pt !important;
+}
+
+.toc-name {
+  flex-shrink: 0;
+  color: #000000 !important;
+}
+
+.toc-dots {
+  flex-grow: 1;
+  border-bottom: 1px dotted #000000;
+  margin: 0 8px;
+  position: relative;
+  bottom: 3px;
+}
+
+.toc-page {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: #000000 !important;
+}
+
+a {
+  color: #000000 !important;
+  text-decoration: underline;
+}
+
+/* Screen Shots Showcase Styling */
+.screenshot-figure-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 5px auto;
+  text-align: center;
+  background: transparent !important;
+}
+
+.screenshot-img-device {
+  max-height: 98mm;
+  width: auto;
+  max-width: 85%;
+  object-fit: contain;
+  border: 1px solid #000000 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin-bottom: 4px;
+  background: transparent !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.screenshot-info-card {
+  border: 1px solid #000000 !important;
+  border-left: 3px solid #000000 !important;
+  border-radius: 0 !important;
+  padding: 6px 10px;
+  margin: 5px 0;
+  background: transparent !important;
+  font-family: 'Times New Roman', Times, serif !important;
+}
+
+.screenshot-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 10px;
+  font-size: 9.5pt !important;
+  margin-top: 3px;
+}
+
+.meta-label {
+  font-weight: bold;
+  color: #000000 !important;
+}

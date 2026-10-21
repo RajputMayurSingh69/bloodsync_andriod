@@ -80,7 +80,7 @@ fun HomeScreen(
 
     val firstName = profile.name.trim().split(" ").firstOrNull { it.isNotBlank() }
     val greetingSubtitle = if (!firstName.isNullOrBlank()) {
-        "Hello, $firstName • ${profile.bloodGroup.ifBlank { strings.profile }}"
+        if (profile.bloodGroup.isNotBlank()) "Hello, $firstName • ${profile.bloodGroup}" else "Hello, $firstName"
     } else {
         strings.donorNetworkSubtitle
     }
@@ -745,7 +745,7 @@ private fun WhoSafetyGaugeCard(
                             modifier = Modifier.padding(end = 8.dp)
                         ) {
                             Text(
-                                text = profile.bloodGroup.ifBlank { "O+" },
+                                text = profile.bloodGroup.ifBlank { "--" },
                                 color = Color.White,
                                 fontWeight = FontWeight.Black,
                                 fontSize = 12.sp,

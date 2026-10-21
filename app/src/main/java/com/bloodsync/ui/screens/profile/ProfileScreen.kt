@@ -50,8 +50,9 @@ fun ProfileScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
 
     var nameInput by remember(profile.name) { mutableStateOf(profile.name) }
+    var bloodGroupInput by remember(profile.bloodGroup) { mutableStateOf(profile.bloodGroup) }
     var genderInput by remember(profile.gender) { mutableStateOf(profile.gender) }
-    var ageInput by remember(profile.age) { mutableStateOf(profile.age.toString()) }
+    var ageInput by remember(profile.age) { mutableStateOf(if (profile.age > 0) profile.age.toString() else "") }
     var phoneInput by remember(profile.phone) { mutableStateOf(profile.phone) }
     var addressInput by remember(profile.address) { mutableStateOf(profile.address) }
     var cityInput by remember(profile.city) { mutableStateOf(profile.city) }
@@ -70,8 +71,9 @@ fun ProfileScreen(
                     if (isEditing) {
                         isEditing = false
                         nameInput = profile.name
+                        bloodGroupInput = profile.bloodGroup
                         genderInput = profile.gender
-                        ageInput = profile.age.toString()
+                        ageInput = if (profile.age > 0) profile.age.toString() else ""
                         phoneInput = profile.phone
                         cityInput = profile.city
                         addressInput = profile.address
@@ -99,8 +101,9 @@ fun ProfileScreen(
                         IconButton(onClick = {
                             isEditing = false
                             nameInput = profile.name
+                            bloodGroupInput = profile.bloodGroup
                             genderInput = profile.gender
-                            ageInput = profile.age.toString()
+                            ageInput = if (profile.age > 0) profile.age.toString() else ""
                             phoneInput = profile.phone
                             cityInput = profile.city
                             addressInput = profile.address
@@ -207,7 +210,7 @@ fun ProfileScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
-                                    text = profile.bloodGroup.ifBlank { "O+" },
+                                    text = profile.bloodGroup.ifBlank { "--" },
                                     fontSize = 32.sp,
                                     fontWeight = FontWeight.Black,
                                     color = MedicalWhite,
@@ -446,6 +449,13 @@ fun ProfileScreen(
                                 leadingIcon = Icons.Default.Person
                             )
 
+                            // Blood Group Selection
+                            BloodGroupSelector(
+                                selectedGroup = bloodGroupInput,
+                                onGroupSelected = { bloodGroupInput = it },
+                                title = "Select Your Blood Group"
+                            )
+
                             // Gender Chips
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
@@ -548,8 +558,9 @@ fun ProfileScreen(
                                 onClick = {
                                     isEditing = false
                                     nameInput = profile.name
+                                    bloodGroupInput = profile.bloodGroup
                                     genderInput = profile.gender
-                                    ageInput = profile.age.toString()
+                                    ageInput = if (profile.age > 0) profile.age.toString() else ""
                                     phoneInput = profile.phone
                                     cityInput = profile.city
                                     addressInput = profile.address
@@ -575,6 +586,7 @@ fun ProfileScreen(
                                     }
                                     val updated = profile.copy(
                                         name = nameInput.trim(),
+                                        bloodGroup = if (profile.role == "blood_bank") profile.bloodGroup else bloodGroupInput.ifBlank { profile.bloodGroup },
                                         gender = genderInput,
                                         age = parsedAge ?: 0,
                                         phone = phoneInput.trim(),
@@ -619,20 +631,21 @@ fun ProfileScreen(
                                 when (profile.gender) {
                                     "Female" -> Icons.Default.Female
                                     "Other", "Others" -> Icons.Default.Transgender
-                                    else -> Icons.Default.Male
+                                    "Male" -> Icons.Default.Male
+                                    else -> Icons.Default.Person
                                 },
                                 "Gender",
-                                profile.gender,
+                                profile.gender.ifBlank { "Not Specified" },
                                 StatusEligibleGreen
                             )
                             HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
-                            ProfileDetailRow(Icons.Default.Cake, "Age", "${profile.age} Years", StatusWarningAmber)
+                            ProfileDetailRow(Icons.Default.Cake, "Age", if (profile.age > 0) "${profile.age} Years" else "Not Specified", StatusWarningAmber)
                             HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.Phone, "Phone Number", profile.phone.ifBlank { "Not Added" }, StatusEligibleGreen)
                             HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
-                            ProfileDetailRow(Icons.Default.Email, "Email Address", profile.email.ifBlank { "donor@bloodsync.org" }, StatusWarningAmber)
+                            ProfileDetailRow(Icons.Default.Email, "Email Address", profile.email.ifBlank { "Not Added" }, StatusWarningAmber)
                             HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
-                            ProfileDetailRow(Icons.Default.LocationCity, "City / Region", profile.city.ifBlank { "Nearby" }, BloodRedPrimary)
+                            ProfileDetailRow(Icons.Default.LocationCity, "City / Region", profile.city.ifBlank { "Not Added" }, BloodRedPrimary)
                             HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.Home, "Residential Address", profile.address.ifBlank { "Not Added" }, StatusEligibleGreen)
                         }
@@ -658,7 +671,7 @@ fun ProfileScreen(
                     if (profile.role != "blood_bank") {
                         PreferenceSwitchRow(
                             title = "Volunteer in Emergencies",
-                            subtitle = "Receive immediate push notifications when urgent blood is needed within 10 km",
+                            subtitle = "Receive immediate push notifications when urgent blood is needed",
                             isChecked = profile.isEmergencyVolunteer,
                             onCheckedChange = {
                                 repository.updateUserProfile(profile.copy(isEmergencyVolunteer = it))

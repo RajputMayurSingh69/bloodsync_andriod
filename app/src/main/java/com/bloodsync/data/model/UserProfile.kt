@@ -5,12 +5,12 @@ data class UserProfile(
     val name: String = "",
     val email: String = "",
     val phone: String = "",
-    val bloodGroup: String = "O+",
+    val bloodGroup: String = "",
     val city: String = "",
     val address: String = "",
-    val gender: String = "Male",
+    val gender: String = "",
     val dob: String = "",
-    val age: Int = 18,
+    val age: Int = 0,
     val totalDonations: Int = 0,
     val livesSaved: Int = 0,
     val isAvailableDonor: Boolean = true,
@@ -24,5 +24,6 @@ data class UserProfile(
     val licenseNumber: String = "",
     val contactPerson: String = "",
     val operatingHours: String = "24/7",
-    val website: String = ""
+    val website: String = "",
+    val registeredAt: Long = 0L
 )

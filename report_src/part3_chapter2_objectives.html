@@ -1,0 +1,131 @@
+﻿<!-- PAGE 11: CHAPTER 2 - OBJECTIVES (PAGE 1 OF 3) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 2: OBJECTIVES OF THE PROJECT</span>
+    <span class="hdr-right">2.1 Primary Humanitarian Goals</span>
+  </div>
+
+  <div class="page-body">
+    <h1 class="ch-title"> Chapter 2: Objectives of the Project</h1>
+
+    <h2 class="sec-title">2.1 Primary Humanitarian & Life-Saving Goals</h2>
+    
+    <p>The overarching mission of <strong>BloodSync</strong> is rooted in humanitarian software engineering: utilizing modern mobile computing and cloud communications to save human lives by transforming the chaotic process of sourcing emergency blood into an instantaneous, deterministic, and medically sound digital workflow. The core primary goals defined for the project are:</p>
+
+    <div class="diagram-grid" style="grid-template-columns: 1fr; gap: 8px; margin: 12px 0;">
+      <div class="diagram-card" style="border-left: 4px solid #000000;">
+        <div class="diagram-card-title">1. Minimizing Emergency Blood Acquisition Latency ("Sub-Minute Sourcing")</div>
+        <p style="font-size: 8.5pt; margin-bottom: 0;">To compress the time required to broadcast an emergency blood requirement from the conventional 2 to 4 hours of frantic telephoning down to <strong>under 30 seconds</strong>. By entering patient details and required units into an intuitive, keyboard-resilient Compose form, the broadcast is immediately propagated across the cloud to nearby eligible donors and licensed transfusion centers.</p>
+      </div>
+
+      <div class="diagram-card" style="border-left: 4px solid #000000;">
+        <div class="diagram-card-title">2. Eradication of Geographic & Spatial Mismatches via Proximity Radar</div>
+        <p style="font-size: 8.5pt; margin-bottom: 0;">To implement real-time location-based filtering utilizing Google Play Services Location APIs. Instead of broadcasting generic appeals across distant cities, BloodSync intelligently matches requests with active voluntary donors located within the immediate vicinity of the target hospital (e.g., within 5 km, 15 km, or 30 km radius), drastically minimizing transit delays.</p>
+      </div>
+
+      <div class="diagram-card" style="border-left: 4px solid #000000;">
+        <div class="diagram-card-title">3. Transforming Blood Replacement Donors into Voluntary Regular Donors</div>
+        <p style="font-size: 8.5pt; margin-bottom: 0;">To systematically dismantle India's heavy reliance on forced "replacement donation" (where distraught relatives are forced to provide replacement units before blood is released) by cultivating a vibrant, motivated community of regular voluntary donors through digital appreciation certificates, donation tracking badges, and recognition.</p>
+      </div>
+
+      <div class="diagram-card" style="border-left: 4px solid #000000;">
+        <div class="diagram-card-title">4. Eradication of Blood Component Wastage through Unified Inventory Visibility</div>
+        <p style="font-size: 8.5pt; margin-bottom: 0;">Whole blood has a shelf life of approximately 35 to 42 days, while blood platelets expire within just 5 days. BloodSync bridges certified blood banks with the public, allowing institutions to broadcast short-term platelet surpluses or acute rare-blood deficits (such as O-negative or AB-negative), preventing both preventable mortality and tragic biological wastage.</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">The Zero-Mortality Vision</div>
+      <p style="margin-bottom: 0; font-size: 8.8pt;">The central design philosophy guiding every line of code in BloodSync is that <em>no human being should lose their life simply because a compatible, willing blood donor was standing two kilometers away, completely unaware that a fellow citizen was dying for lack of blood</em>.</p>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 5</span>
+  </div>
+</div>
+
+<!-- PAGE 12: CHAPTER 2 - OBJECTIVES (PAGE 2 OF 3) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 2: OBJECTIVES OF THE PROJECT</span>
+    <span class="hdr-right">2.2 Technical & Architectural Objectives</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">2.2 Technical & Architectural Engineering Objectives</h2>
+
+    <p>To fulfill its life-critical humanitarian mandate with unyielding reliability, the BloodSync development team established rigorous software engineering and technical architecture goals:</p>
+
+    <ul>
+      <li><strong>100% Kotlin Codebase with Zero Legacy Java:</strong> Complete adherence to modern Android engineering principles by building the application entirely in Kotlin 1.9+, leveraging language features such as null safety, data classes, extension functions, sealed interfaces, and Coroutines.</li>
+      <li><strong>Declarative UI Implementation via Jetpack Compose & Material 3:</strong> Elimination of legacy XML layout files and view binding boilerplate in favor of modular, reactive composables adhering to Google’s Material 3 design tokens, providing dynamic theming (Light and Dark modes) and seamless keyboard insets handling.</li>
+      <li><strong>Robust Reactive Architecture (MVVM / MVI):</strong> Strict separation of concerns adhering to Clean Architecture principles:
+        <ul style="margin-top: 4px;">
+          <li><em>Presentation Layer:</em> Composable UI screens observing immutable StateFlow UI states.</li>
+          <li><em>Domain / ViewModel Layer:</em> Encapsulating business logic, state mutations, and validation rules.</li>
+          <li><em>Data / Repository Layer:</em> Unified repository providing a Single Source of Truth (SSOT), arbitrating between local Room/in-memory caches and cloud services.</li>
+        </ul>
+      </li>
+      <li><strong>Real-Time Cloud Synchronization via Firebase:</strong> Integrating Google Cloud Firestore and Firebase Realtime Database to achieve instantaneous data replication. Active emergency requests, donor directory updates, and inventory changes are pushed to connected clients with sub-second latency via WebSocket listeners.</li>
+      <li><strong>Defensive Cloud Backend Architecture:</strong> Engineering a dedicated Node.js/Express.js backend providing institutional authentication, password hashing with <code>bcryptjs</code> (12 salt rounds), IP/UID rate limiting, automated Firestore TTL maintenance cron jobs, and multi-platform alert webhooks (Discord, Slack, Telegram).</li>
+      <li><strong>End-to-End Defensive Cybersecurity Hardening:</strong>
+        <ul style="margin-top: 4px;">
+          <li>Disabling physical Android ADB backup (<code>android:allowBackup="false"</code>) to prevent unauthorized extraction of private donor medical records.</li>
+          <li>Enforcing strict HTTPS/TLS communication via custom network security configs, blocking cleartext HTTP and mitigating Man-in-the-Middle (MitM) attacks.</li>
+          <li>ProGuard and R8 bytecode optimization, stripping debug logs and obfuscating sensitive business logic in production release APKs.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <div class="info-box">
+      <strong>Single Source of Truth (SSOT) Objective:</strong> The architecture guarantees that the UI never queries network or database sources directly. All data access flows through <code>BloodSyncRepository.kt</code>, ensuring consistent state representation, graceful offline degradation, and race-condition immunity.
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 6</span>
+  </div>
+</div>
+
+<!-- PAGE 13: CHAPTER 2 - OBJECTIVES (PAGE 3 OF 3) -->
+<div class="report-page">
+  <div class="page-header">
+    <span class="hdr-left">CHAPTER 2: OBJECTIVES OF THE PROJECT</span>
+    <span class="hdr-right">2.3 Medical Safety & Academic Goals</span>
+  </div>
+
+  <div class="page-body">
+    <h2 class="sec-title">2.3 Medical Safety, Ethical Compliance & Academic Learning Goals</h2>
+
+    <h3 class="subsec-title">1. Automated Medical Safety Guardrails (WHO 90-Day Recovery Rule)</h3>
+    <p>A primary failure of informal social media blood requests is the total absence of clinical oversight. Eager voluntary donors frequently donate repeatedly in short succession, endangering their own health through severe iron depletion, decreased hemoglobin levels, and donor fatigue. BloodSync incorporates strict clinical safety algorithms:</p>
+
+    <div class="callout" style="background: #FFFFFF; border: 1px solid #000000; border-left: 3.5px solid #000000;">
+      <div class="callout-title" style="color: #000000;">Clinical Standard: World Health Organization (WHO) 3-Month Interval</div>
+      <p style="margin-bottom: 0; font-size: 8.8pt;">Following a standard whole blood donation (350 ml or 450 ml), human bone marrow requires approximately 8 to 12 weeks to completely replenish cellular erythrocyte stores and restore circulating ferritin reserves. The World Health Organization (WHO) and the National Blood Transfusion Council (NBTC) of India mandate an absolute minimum interval of <strong>90 days (3 months)</strong> between consecutive whole blood donations for healthy adult males and females.</p>
+    </div>
+
+    <p>BloodSync enforces this rule programmatically via <code>DonationCooldownHelper.kt</code>. When a donor completes a verified blood donation, the system records the timestamp and dynamically locks all appointment scheduling and donor availability beacons for 90 days. The UI displays an intuitive, daily countdown progress meter, educating the donor on recovery while preventing premature donations.</p>
+
+    <h3 class="subsec-title">2. Ethical Privacy Protection & Anti-Spam Architecture</h3>
+    <p>In accordance with the Digital Personal Data Protection (DPDP) Act of India, BloodSync ensures that voluntary donors are never exposed to public phone scraping. Public donor cards display only verified blood group, donor first name, and active availability status. Contact is mediated through a secure, 1-tap WhatsApp deep link or authorized emergency broadcast channels, preventing telemarketing spam and identity harvesting.</p>
+
+    <h3 class="subsec-title">3. Academic & Pedagogical Learning Objectives</h3>
+    <p>As a capstone project for the <strong>Bachelor of Computer Applications (BCA) — Semester V</strong> under the subject <em>Mobile Application Development</em>, the project achieved critical learning milestones for the student development team:</p>
+    <ul>
+      <li>Mastery of modern Android SDK, Kotlin syntax, Coroutines, StateFlow, and Jetpack Compose component lifecycle.</li>
+      <li>Practical experience architecting enterprise NoSQL cloud databases (Firebase Firestore) with real-time snapshot listeners and batch transactions.</li>
+      <li>Designing RESTful APIs with Node.js, implementing JWT authentication, password hashing, and webhook alerting.</li>
+      <li>Comprehensive software testing methodologies, including unit testing of repositories, UI testing, integration testing, and production APK profiling.</li>
+      <li>Collaborative team software engineering, Git version control workflows, branch management, and Agile sprint execution.</li>
+    </ul>
+  </div>
+
+  <div class="page-footer">
+    <span class="ftr-left">BloodSync — Mobile Application Development Project Report</span>
+    <span class="ftr-right">Page 7</span>
+  </div>
+</div>

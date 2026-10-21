@@ -9,6 +9,7 @@ import com.bloodsync.util.SirenPlayer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONObject
 
 /**
  * Central State Holder and Alert Coordinator for the Blood Bank Portal.
@@ -67,6 +68,29 @@ object EmergencyAlertManager {
     ) {
         init(context)
 
+        val prefs = try {
+            context.getSharedPreferences("bloodsync_prefs", Context.MODE_PRIVATE)
+        } catch (_: Exception) { null }
+        val profileJson = prefs?.getString("user_profile_json", null)
+        val role = try {
+            if (!profileJson.isNullOrBlank()) JSONObject(profileJson).optString("role", "user") else "user"
+        } catch (_: Exception) { "user" }
+        val currentUserId = try {
+            if (!profileJson.isNullOrBlank()) JSONObject(profileJson).optString("id", "") else ""
+        } catch (_: Exception) { "" }
+
+        // Emergency alerts and sirens are STRICTLY for the Blood Bank Portal
+        if (role != "blood_bank") {
+            Log.d(TAG, "Skipping emergency alert because active user is not blood_bank (role=$role)")
+            return
+        }
+
+        // Do not alert a blood bank about its own emergency request
+        if (currentUserId.isNotBlank() && request.requesterId == currentUserId) {
+            Log.d(TAG, "Skipping emergency alert for self-created request: ${request.id}")
+            return
+        }
+
         // Ignore fulfilled, cancelled, or already acknowledged requests
         if (request.status != EmergencyStatus.BROADCASTING) return
         if (seenRequestIds.contains(request.id)) {
@@ -114,7 +138,45 @@ object EmergencyAlertManager {
     ) {
         init(context)
 
+        val prefs = try {
+            context.getSharedPreferences("bloodsync_prefs", Context.MODE_PRIVATE)
+        } catch (_: Exception) { null }
+        val profileJson = prefs?.getString("user_profile_json", null)
+        val role = try {
+            if (!profileJson.isNullOrBlank()) JSONObject(profileJson).optString("role", "user") else "user"
+        } catch (_: Exception) { "user" }
+        val currentUserId = try {
+            if (!profileJson.isNullOrBlank()) JSONObject(profileJson).optString("id", "") else ""
+        } catch (_: Exception) { "" }
+
+        // Emergency alerts and sirens are STRICTLY for the Blood Bank Portal
+        if (role != "blood_bank") {
+            Log.d(TAG, "Skipping batch emergency alert because active user is not blood_bank (role=$role)")
+            return
+        }
+
+        val registeredAt = prefs?.getLong("registered_at", 0L) ?: 0L
+
+        // Mark any request created before registration timestamp as seen immediately
+        if (registeredAt > 0L) {
+            requests.forEach { req ->
+                val reqTime = req.requestedAt.toLongOrNull() ?: req.createdAtMillis
+                if (reqTime > 0L && reqTime < registeredAt) {
+                    seenRequestIds.add(req.id)
+                }
+            }
+        }
+
         val activeBroadcasts = requests.filter { it.status == EmergencyStatus.BROADCASTING }
+            .filter { req ->
+                // Do not alert on self-created requests
+                if (currentUserId.isNotBlank() && req.requesterId == currentUserId) false
+                else if (registeredAt > 0L) {
+                    val reqTime = req.requestedAt.toLongOrNull() ?: req.createdAtMillis
+                    reqTime >= registeredAt
+                } else true
+            }
+
         val newUnseen = activeBroadcasts.filter { !seenRequestIds.contains(it.id) }
 
         if (newUnseen.isEmpty()) {
@@ -128,7 +190,12 @@ object EmergencyAlertManager {
         _unseenCount.value = newUnseen.size
 
         // Only fire alert if the popup is not already showing or a newer request arrived
-        val latest = newUnseen.firstOrNull()
+        // Guard: request must be fresh (< 15 minutes old) and created after registration
+        val now = System.currentTimeMillis()
+        val latest = newUnseen.firstOrNull { req ->
+            val reqTime = req.requestedAt.toLongOrNull() ?: req.createdAtMillis
+            reqTime > 0L && (now - reqTime) <= 15 * 60 * 1000L && (registeredAt == 0L || reqTime >= registeredAt)
+        }
         if (latest != null && (!_isAlertActive.value || _currentAlertRequest.value?.id != latest.id)) {
             _currentAlertRequest.value = latest
             _isAlertActive.value = true
@@ -215,5 +282,39 @@ object EmergencyAlertManager {
         } catch (e: Exception) {
             Log.w(TAG, "Error saving seen IDs to prefs: ${e.message}")
         }
+    }
+
+    /**
+     * Completely resets all alert states and clears seen IDs (e.g. on user logout / fresh registration).
+     */
+    fun reset(context: Context? = null) {
+        context?.let {
+            dismissAlert(it)
+            try {
+                val prefs = it.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                prefs.edit().remove(KEY_SEEN_IDS).apply()
+            } catch (_: Exception) {}
+        }
+        _isAlertActive.value = false
+        _currentAlertRequest.value = null
+        _unseenRequests.value = emptyList()
+        _unseenCount.value = 0
+        _highlightedRequestId.value = null
+        seenRequestIds.clear()
+        isInitialized = false
+    }
+
+    /**
+     * Mark an initial batch of requests as seen so existing/historical requests do NOT
+     * trigger sirens or popups when a blood bank opens the portal or registers.
+     */
+    fun markAllExistingSeen(context: Context, requests: List<EmergencyRequest>) {
+        init(context)
+        requests.forEach { seenRequestIds.add(it.id) }
+        persistSeenIds(context)
+        _unseenRequests.value = emptyList()
+        _unseenCount.value = 0
+        _isAlertActive.value = false
+        _currentAlertRequest.value = null
     }
 }

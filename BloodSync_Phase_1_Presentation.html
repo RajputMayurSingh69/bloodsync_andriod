@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BloodSync — Phase 1: Project Title and Problem Statement</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blood-red: #E53935;
+      --blood-dark: #C62828;
+      --blood-secondary: #D32F2F;
+      --blood-light: #FFEBEE;
+      --blood-container: #FFCDD2;
+      --blood-soft-tint: #FFF1F2;
+      --blood-ultra-light: #FFE4E6;
+      --bg-white: #FFFFFF;
+      --bg-surface: #F8F9FA;
+      --text-primary: #1A1A1A;
+      --text-secondary: #4A4A4A;
+      --text-muted: #757575;
+      --border-color: #F1D4D7;
+      --success-green: #2E9E5B;
+      --success-light: #E8F7EE;
+      --warning-amber: #E65100;
+      --warning-light: #FFF3E0;
+      --shadow-sm: 0 2px 8px rgba(198, 40, 40, 0.06);
+      --shadow-md: 0 8px 24px rgba(198, 40, 40, 0.10);
+      --font-main: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-main);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    header {
+      background: var(--bg-white);
+      border-bottom: 2px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-container {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+    .blood-drop-icon {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, #EF5350, #C62828);
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 4px 12px rgba(198, 40, 40, 0.35);
+    }
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--blood-dark);
+    }
+    .phase-badge {
+      display: inline-block;
+      background: var(--blood-light);
+      color: var(--blood-dark);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid var(--border-color);
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .action-btn {
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-white);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .action-btn:hover {
+      border-color: var(--blood-red);
+      color: var(--blood-dark);
+      background: var(--blood-soft-tint);
+    }
+    .action-btn.primary {
+      background: linear-gradient(135deg, var(--blood-red), var(--blood-dark));
+      color: white;
+      border: none;
+      box-shadow: 0 3px 10px rgba(198, 40, 40, 0.3);
+    }
+    main {
+      flex: 1;
+      max-width: 1300px;
+      width: 100%;
+      margin: 20px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .deck-viewport {
+      background: var(--bg-white);
+      border-radius: 18px;
+      border: 2px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+      aspect-ratio: 16 / 9;
+      min-height: 560px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .fullscreen-mode .deck-viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+      z-index: 9999;
+    }
+    .slide-chrome-top {
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #F6E2E4;
+      background: linear-gradient(to right, #FFF8F8, #FFFFFF);
+    }
+    .slide-course-tag {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--blood-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--blood-red);
+      border-radius: 50%;
+      display: inline-block;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.7); }
+      70% { transform: scale(1.15); box-shadow: 0 0 0 8px rgba(229, 57, 53, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(229, 57, 53, 0); }
+    }
+    .slide-meta-right { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .slide-meta-right span { color: var(--blood-dark); font-weight: 700; }
+    .slide-canvas {
+      flex: 1;
+      padding: 32px 44px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .slide-chrome-bottom {
+      padding: 10px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #F6E2E4;
+      background: #FFFBFB;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .slide-hero-title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--blood-dark);
+      letter-spacing: -1px;
+      margin-bottom: 6px;
+    }
+    .slide-hero-subtitle {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+    .student-badge-card {
+      background: linear-gradient(135deg, #FFFFFF, var(--blood-soft-tint));
+      border: 1.5px solid var(--border-color);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-top: 24px;
+      box-shadow: var(--shadow-sm);
+      max-width: 620px;
+    }
+    .student-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--blood-red), var(--blood-dark));
+      color: white;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+    }
+    .student-info h4 { font-size: 1.05rem; color: var(--text-primary); margin-bottom: 2px; }
+    .student-info p { font-size: 0.85rem; color: var(--text-muted); }
+    .slide-header { margin-bottom: 20px; }
+    .slide-heading {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--blood-dark);
+      letter-spacing: -0.5px;
+    }
+    .slide-heading-desc { font-size: 0.95rem; color: var(--text-muted); margin-top: 3px; font-weight: 500; }
+    .content-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .content-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .content-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .info-card {
+      background: var(--bg-white);
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .info-card:hover { border-color: var(--blood-red); transform: translateY(-2px); }
+    .info-card.highlight {
+      background: linear-gradient(135deg, #FFFFFF, var(--blood-soft-tint));
+      border-color: var(--blood-red);
+      border-left: 5px solid var(--blood-dark);
+    }
+    .card-icon-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--blood-light);
+      color: var(--blood-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; color: var(--blood-dark); }
+    .card-text { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
+    .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .bullet-list li { position: relative; padding-left: 24px; font-size: 0.92rem; line-height: 1.5; color: var(--text-secondary); }
+    .bullet-list li strong { color: var(--blood-dark); font-weight: 700; }
+    .bullet-list li::before { content: "🩸"; position: absolute; left: 0; top: 1px; font-size: 0.85rem; }
+    .bullet-list.check-list li::before { content: "✓"; color: var(--success-green); font-weight: 800; font-size: 0.95rem; }
+    .bullet-list.cross-list li::before { content: "✕"; color: var(--blood-dark); font-weight: 800; font-size: 0.9rem; }
+    .stat-box {
+      background: linear-gradient(135deg, #FFFFFF, var(--blood-soft-tint));
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+    .stat-number { font-size: 2.1rem; font-weight: 800; color: var(--blood-dark); line-height: 1.1; }
+    .stat-label { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-top: 4px; text-transform: uppercase; }
+    .flow-chain { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0; flex-wrap: wrap; }
+    .flow-node {
+      background: var(--bg-white);
+      border: 2px solid var(--blood-red);
+      border-radius: 10px;
+      padding: 12px 16px;
+      text-align: center;
+      flex: 1;
+      min-width: 120px;
+    }
+    .flow-node.active { background: linear-gradient(135deg, var(--blood-red), var(--blood-dark)); color: white; border-color: var(--blood-dark); }
+    .flow-node.active .flow-node-title, .flow-node.active .flow-node-sub { color: white; }
+    .flow-node-title { font-size: 0.92rem; font-weight: 700; color: var(--blood-dark); }
+    .flow-node-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+    .flow-arrow { font-size: 1.3rem; font-weight: 800; color: var(--blood-red); }
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 18px;
+      background: var(--bg-white);
+      border: 1.5px solid var(--border-color);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      flex-wrap: wrap;
+    }
+    .slide-nav-group { display: flex; align-items: center; gap: 8px; }
+    .nav-arrow-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-white);
+      color: var(--blood-dark);
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .nav-arrow-btn:hover:not(:disabled) { background: var(--blood-red); color: white; border-color: var(--blood-red); }
+    .nav-arrow-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .progress-bar-wrap { flex: 1; max-width: 280px; background: var(--blood-light); height: 7px; border-radius: 8px; overflow: hidden; margin: 0 10px; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #EF5350, #C62828); width: 0%; transition: width 0.25s ease; border-radius: 8px; }
+    .slide-select {
+      padding: 7px 10px;
+      font-family: var(--font-main);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1.5px solid var(--border-color);
+      border-radius: 6px;
+      background: var(--bg-white);
+      cursor: pointer;
+      outline: none;
+    }
+    .speaker-notes-drawer {
+      background: #FFF9FA;
+      border: 1.5px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: none;
+      margin-top: 6px;
+    }
+    .speaker-notes-drawer.open { display: block; }
+    .notes-header { font-size: 0.85rem; font-weight: 700; color: var(--blood-dark); margin-bottom: 4px; }
+    .notes-content { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.55; }
+    .key-badge { padding: 2px 5px; border: 1px solid #CCC; border-radius: 4px; background: #EEE; font-family: var(--font-mono); font-size: 0.72rem; }
+    @media print {
+      header, .controls-bar, .speaker-notes-drawer { display: none !important; }
+      .deck-viewport { border: none !important; box-shadow: none !important; aspect-ratio: auto !important; height: 100vh !important; page-break-after: always !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <div class="brand-logo">
+        <div class="blood-drop-icon"></div>
+        <div class="brand-title">BloodSync <span>Presentation</span></div>
+        <span class="phase-badge">Phase 1: Project Title & Problem Statement (12 Slides)</span>
+      </div>
+      <div class="nav-actions">
+        <button class="action-btn" onclick="toggleNotes()">🎙️ <span id="notesBtnText">Notes (N)</span></button>
+        <button class="action-btn" onclick="toggleFullscreen()">⛶ Fullscreen (F)</button>
+        <button class="action-btn primary" onclick="window.print()">🖨️ Print / Save PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="deck-viewport" id="deckViewport">
+      <div class="slide-chrome-top">
+        <div class="slide-course-tag"><span class="pulse-dot"></span> Android Mobile Application Development</div>
+        <div class="slide-meta-right">Phase 1 &bull; Slide <span id="slideCounter">1 / 12</span></div>
+      </div>
+      <div class="slide-canvas" id="slideCanvas"></div>
+      <div class="slide-chrome-bottom">
+        <div><strong>Project Title:</strong> BloodSync – Emergency Blood Donation & Blood Bank Synchronization App</div>
+        <div>Kotlin &bull; Jetpack Compose &bull; Firebase Firestore</div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="slide-nav-group">
+        <button class="nav-arrow-btn" id="prevBtn" onclick="prevSlide()" title="Previous (Left Arrow)">❮</button>
+        <button class="nav-arrow-btn" id="nextBtn" onclick="nextSlide()" title="Next (Right Arrow / Space)">❯</button>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+      </div>
+      <div>
+        <label for="slideDropdown" style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-right: 6px;">Slide:</label>
+        <select class="slide-select" id="slideDropdown" onchange="jumpToSlide(parseInt(this.value))"></select>
+      </div>
+      <div style="font-size: 0.8rem; color: var(--text-muted);">
+        Shortcuts: <span class="key-badge">←</span> <span class="key-badge">→</span> Navigate &bull; <span class="key-badge">F</span> Fullscreen &bull; <span class="key-badge">N</span> Notes
+      </div>
+    </div>
+
+    <div class="speaker-notes-drawer" id="speakerNotesDrawer">
+      <div class="notes-header">🎙️ Speaker Notes (Viva & Presentation Guidance)</div>
+      <div class="notes-content" id="speakerNotesContent"></div>
+    </div>
+  </main>
+
+  <script>
+    const slides = [
+      {
+        title: "Title Slide",
+        speakerNotes: "Respected panel members, I present Phase 1 of our Android Application Development project titled BloodSync — a real-time Emergency Blood Donation, Live Radar Tracking & Blood Bank Inventory Synchronization System for Android.",
+        content: `
+          <div style="display:inline-block; padding:4px 12px; background:var(--blood-light); color:var(--blood-dark); font-weight:700; border-radius:20px; font-size:0.85rem; margin-bottom:12px;">Android Mobile Application Development</div>
+          <h1 class="slide-hero-title">BloodSync</h1>
+          <h2 class="slide-hero-subtitle">Phase 1: Project Title and Problem Statement</h2>
+          <p style="font-size:1.05rem; color:var(--text-secondary); max-width:700px; line-height:1.6;">
+            A Real-Time Emergency Blood Donation, Live Radar Tracking & Regional Blood Bank Synchronization System for Android.
+          </p>
+          <div class="student-badge-card">
+            <div class="student-avatar">BS</div>
+            <div class="student-info">
+              <h4>Student: Rajput Mayur Singh (Or Student Name)</h4>
+              <p>Roll No: BCA2023012 | Semester: 5 | Academic Year: 2026</p>
+              <p>Technologies: 100% Kotlin &bull; Jetpack Compose &bull; Google Firebase Cloud</p>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Introduction",
+        speakerNotes: "In our introduction, we emphasize that in emergency medicine, blood requirement is strictly time-critical. The 'Golden Hour' is the first hour after trauma where timely transfusion saves lives. Currently, people rely on random WhatsApp forwards and desperate calls, which wastes precious time.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Introduction</h2>
+            <div class="slide-heading-desc">Domain: Emergency Healthcare Logistics & Humanitarian Android Systems</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card highlight">
+              <div class="card-icon-badge">🏥</div>
+              <div class="card-title">Healthcare Domain</div>
+              <div class="card-text">Blood transfusion is a vital component of emergency healthcare, trauma surgery, oncology, and maternal emergencies. Millions of patients need compatible blood within minutes.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-icon-badge">⏳</div>
+              <div class="card-title">The "Golden Hour" Crisis</div>
+              <div class="card-text">Accident trauma and postpartum hemorrhages require blood within 30 to 60 minutes. Delay in finding compatible blood directly correlates with high emergency mortality.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-icon-badge">📱</div>
+              <div class="card-title">Mobile Tech Empowerment</div>
+              <div class="card-text">Modern Android smartphones with GPS, real-time Cloud Firestore, and Push Messaging can bridge the gap between voluntary donors and critical patients instantaneously.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Problem Statement",
+        speakerNotes: "The problem statement focuses on four major bottlenecks: unorganized donor databases, unverified blood bank stocks, delayed response times, and the lack of a standardized SOS siren alert system.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Problem Statement</h2>
+            <div class="slide-heading-desc">Critical gaps in traditional emergency blood acquisition pipelines</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title">⚠️ Fragmented & Static Directories</div>
+              <div class="card-text">Existing donor directories are static spreadsheets or web lists. When an emergency strikes, families call 50+ phone numbers only to find donors are unavailable, relocated, or ineligible.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">⚠️ The WhatsApp Group Chaos</div>
+              <div class="card-text">Emergency appeals broadcasted via social media forwards lack verification, have no live status tracking, and lead to either zero responses or 100 confusing calls at 2 AM.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">⚠️ Blood Bank Inventory Disconnect</div>
+              <div class="card-text">Hospitals and regional blood banks do not have real-time synchronized public stock transparency, forcing relatives to physically travel from bank to bank during emergencies.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">⚠️ Neglect of Donor Safety Rules</div>
+              <div class="card-text">Unregulated donation requests lead to premature donations without respecting the WHO 90-day recovery interval, jeopardizing voluntary donor health and hemoglobin levels.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Objective of the Project",
+        speakerNotes: "Our primary objective is to develop a production-ready Android mobile app that delivers instantaneous, verified emergency blood matching with live radar tracking, certified blood bank appointment booking, and automated medical safety intervals.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Objective of the Project</h2>
+            <div class="slide-heading-desc">Primary aims and engineering milestones for the BloodSync application</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card highlight">
+              <div class="card-title">🎯 Primary Objective</div>
+              <div class="card-text">To engineer an intuitive, life-saving Android application that automates real-time donor-patient matching within a localized radius during medical emergencies with zero cognitive delay.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">🎯 Specific Sub-Objectives</div>
+              <ul class="bullet-list check-list">
+                <li><strong>Emergency SOS Broadcast:</strong> Instant one-tap alert with full-screen audio siren to compatible nearby donors.</li>
+                <li><strong>Live Status Tracking:</strong> Real-time radar visualization of donor acknowledgment and arrival.</li>
+                <li><strong>WHO 90-Day Safety Enforcer:</strong> Automated lock preventing repeat donation before 90-day biological recovery.</li>
+                <li><strong>Blood Bank Synchronization:</strong> Dual-portal integration for verified blood banks to update live stock.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Target Audience",
+        speakerNotes: "BloodSync caters to four primary user personas: critical patients and families who need blood urgently, voluntary donors who want to help without privacy invasion, certified blood banks and hospitals, and medical NGOs.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Target Audience</h2>
+            <div class="slide-heading-desc">Key user personas and beneficiaries of the BloodSync ecosystem</div>
+          </div>
+          <div class="content-grid-4">
+            <div class="info-card">
+              <div class="card-icon-badge">👨‍👩‍👦</div>
+              <div class="card-title">Patients & Families</div>
+              <div class="card-text">Trauma victims, surgical patients, and families needing rapid, verified blood without panic.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-icon-badge">🩸</div>
+              <div class="card-title">Voluntary Donors</div>
+              <div class="card-text">Youth, students, and citizens willing to donate blood locally when an emergency occurs nearby.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-icon-badge">🏥</div>
+              <div class="card-title">Blood Banks & Hospitals</div>
+              <div class="card-text">Government and private certified blood centers managing inventories and donor appointments.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-icon-badge">🤝</div>
+              <div class="card-title">NGOs & Camp Organizers</div>
+              <div class="card-text">Social service clubs organizing regional blood donation camps and awareness drives.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Scope and Limitations",
+        speakerNotes: "Here we define the boundaries: what BloodSync accomplishes within Android Studio and Firebase, and the realistic real-world constraints such as active internet requirement and GPS signal indoors.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Scope and Limitations</h2>
+            <div class="slide-heading-desc">Project execution boundaries and practical technical constraints</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title" style="color:var(--success-green);">✅ In-Scope Deliverables</div>
+              <ul class="bullet-list check-list">
+                <li>Real-time emergency broadcast with Push Notifications & Siren audio.</li>
+                <li>Geo-radius filter (5km to 50km) for finding nearby compatible donors.</li>
+                <li>One-tap WhatsApp direct chat with pre-filled blood inquiry details.</li>
+                <li>WHO 90-day recovery countdown & digital appreciation certificates with QR.</li>
+                <li>Dual-portal: Separate views for general donors and blood bank admins.</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <div class="card-title" style="color:var(--blood-dark);">⚠️ Practical Limitations</div>
+              <ul class="bullet-list cross-list">
+                <li>Requires active cellular internet (4G/5G/Wi-Fi) for Firebase cloud synchronization.</li>
+                <li>GPS accuracy depends on Android hardware and clear satellite/cell tower visibility.</li>
+                <li>Relies on genuine human participation — an app can alert, but human action completes donation.</li>
+                <li>Exclusively architected for Android platform (API 24 to API 37).</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      // 6 EXTRA CONTENT SLIDES FOR PHASE 1
+      {
+        title: "Statistical Urgency & Clinical Need",
+        speakerNotes: "This extra slide provides empirical data. India faces an annual deficit of over 1.2 million blood units. In road accidents and postpartum bleeding, every minute wasted increases mortality by up to 10%.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Statistical Need & Clinical Urgency</h2>
+            <div class="slide-heading-desc">Empirical healthcare evidence necessitating automated real-time mobile response</div>
+          </div>
+          <div class="content-grid-3" style="margin-bottom: 16px;">
+            <div class="stat-box">
+              <div class="stat-number">14.6 M</div>
+              <div class="stat-label">Annual Blood Demand in India</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-number">1.2 M+</div>
+              <div class="stat-label">Annual Blood Deficit / Shortage</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-number">&lt; 60 Min</div>
+              <div class="stat-label">Trauma Golden Hour Window</div>
+            </div>
+          </div>
+          <div class="info-card highlight">
+            <div class="card-title">💡 The Life-Saving Mathematical Impact</div>
+            <div class="card-text">
+              Standard phone-calling chains take an average of <strong>3.8 hours</strong> to mobilize a replacement donor. BloodSync reduces this broadcast and acknowledgment latency to <strong>less than 90 seconds</strong>, directly preserving life during the critical golden hour of trauma.
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Current Workflow vs. BloodSync Paradigm",
+        speakerNotes: "Here we contrast the existing broken workflow with BloodSync's streamlined architecture. Instead of blind calling, BloodSync uses algorithmic compatibility filtering and geo-radius broadcasting.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Current Manual Workflow vs. BloodSync</h2>
+            <div class="slide-heading-desc">Transforming a high-friction chaotic process into an automated pipeline</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title" style="color:var(--blood-dark);">❌ Existing Legacy Workflow</div>
+              <ul class="bullet-list cross-list">
+                <li>Relative desperately posts on Facebook and WhatsApp Status.</li>
+                <li>Message spreads slowly to irrelevant contacts (wrong city/wrong group).</li>
+                <li>Patient's family answers 30 repetitive, unhelpful calls.</li>
+                <li>No way to verify if donor is eligible or has donated recently.</li>
+                <li>Massive delay leading to severe clinical complications.</li>
+              </ul>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title" style="color:var(--success-green);">✅ BloodSync Automated Workflow</div>
+              <ul class="bullet-list check-list">
+                <li>Single tap on Emergency SOS with blood group and hospital details.</li>
+                <li>Instant Cloud Firestore query filters eligible donors within 10km.</li>
+                <li>Compatible donors receive an audible emergency alert siren.</li>
+                <li>First available donor taps 'Accept' & triggers live GPS tracking.</li>
+                <li>Family tracks donor ETA on map in real time — zero panic.</li>
+              </ul>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Core Functional Architecture Modules",
+        speakerNotes: "BloodSync is built upon five foundational pillars: SOS Dispatch, Verified Directory, Blood Bank Synchronizer, Donor Health Vault, and Appreciation Certification.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Core Functional Modules</h2>
+            <div class="slide-heading-desc">The six foundational pillars of the BloodSync Android system</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card">
+              <div class="card-title">1. SOS Emergency Engine</div>
+              <div class="card-text">Rapid broadcast pipeline with critical urgency tags, hospital geolocation, and instant WhatsApp integration.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">2. Smart Donor Radar</div>
+              <div class="card-text">Geofenced donor directory with blood compatibility matrix (O- universal donor, AB+ universal recipient).</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">3. Blood Bank Inventory</div>
+              <div class="card-text">Live synchronized stock counters across all 8 blood groups with direct appointment slot booking.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">4. Medical Health Vault</div>
+              <div class="card-text">WHO 90-day recovery tracker, hemoglobin diary, and blood donation eligibility self-assessment check.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">5. Digital Certification</div>
+              <div class="card-text">Automated generation of tamper-proof appreciation certificates with unique verification IDs and QR codes.</div>
+            </div>
+            <div class="info-card">
+              <div class="card-title">6. Security & Privacy Guard</div>
+              <div class="card-text">Encrypted SharedPreferences, AES-256 data protection, and masked phone communication to protect donor privacy.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "System Feasibility Analysis",
+        speakerNotes: "We analyzed technical, operational, and economic feasibility. Technical feasibility is validated by Android's mature Kotlin ecosystem and Firebase serverless scaling; operational feasibility is confirmed by intuitive UX; economic cost is zero for end users.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">System Feasibility Analysis</h2>
+            <div class="slide-heading-desc">Evaluating technical, operational, and financial parameters</div>
+          </div>
+          <div class="content-grid-3">
+            <div class="info-card highlight">
+              <div class="card-title">⚙️ Technical Feasibility</div>
+              <div class="card-text">Supported on Android 7.0 (API 24) through Android 15 (API 37). Powered by Firebase Firestore's sub-second websockets and Google Play Location APIs. High reliability with local cache fallback.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">👥 Operational Feasibility</div>
+              <div class="card-text">Minimalist UI designed specifically for high-stress situations. Large tap targets, high-contrast red-on-white typography, and zero confusing medical jargon ensure universal usability.</div>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">💰 Economic Feasibility</div>
+              <div class="card-text">Completely open-source, non-profit humanitarian tool. Utilizes Firebase free/generous tier with zero recurring subscription charges for donors or emergency patients.</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Expected Societal Impact & KPIs",
+        speakerNotes: "Success is measured by reduction in response time, donor retention, and verified lives touched without donor exploitation.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Expected Societal Impact & KPIs</h2>
+            <div class="slide-heading-desc">Quantitative and qualitative benchmarks for measuring success</div>
+          </div>
+          <div class="content-grid-2">
+            <div class="info-card">
+              <div class="card-title">📊 Key Performance Indicators (KPIs)</div>
+              <ul class="bullet-list check-list">
+                <li><strong>Broadcast Latency:</strong> Push notifications dispatched to all nearby donors in &lt; 2 seconds.</li>
+                <li><strong>Donor Mobilization Time:</strong> Average acceptance time target under 15 minutes.</li>
+                <li><strong>Safety Compliance:</strong> 100% adherence to the WHO 90-day donation interval.</li>
+                <li><strong>Stock Accuracy:</strong> Blood bank inventory synced in real time via Firestore.</li>
+              </ul>
+            </div>
+            <div class="info-card highlight">
+              <div class="card-title">🌱 Humanitarian & Social Impact</div>
+              <div class="card-text">
+                BloodSync transforms voluntary blood donation from a reactive, panicked chore into an organized, proud civic habit. Digital certificates foster recurring donor loyalty while saving lives across city and rural hospital networks.
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "Project Methodology & Milestones",
+        speakerNotes: "We adopted the Agile Software Development Life Cycle (SDLC) across 4 structured phases: Phase 1 Ideation & Requirements, Phase 2 Competitor Analysis, Phase 3 Compose UI/UX, and Phase 4 Cloud Backend Integration.",
+        content: `
+          <div class="slide-header">
+            <h2 class="slide-heading">Project Development Methodology</h2>
+            <div class="slide-heading-desc">Iterative Agile lifecycle followed across the four development phases</div>
+          </div>
+          <div class="flow-chain">
+            <div class="flow-node active">
+              <div class="flow-node-title">Phase 1</div>
+              <div class="flow-node-sub">Title & Problem Formulation</div>
+            </div>
+            <div class="flow-arrow">➔</div>
+            <div class="flow-node">
+              <div class="flow-node-title">Phase 2</div>
+              <div class="flow-node-sub">Competitor & Market Analysis</div>
+            </div>
+            <div class="flow-arrow">➔</div>
+            <div class="flow-node">
+              <div class="flow-node-title">Phase 3</div>
+              <div class="flow-node-sub">Material 3 UI/UX Design</div>
+            </div>
+            <div class="flow-arrow">➔</div>
+            <div class="flow-node">
+              <div class="flow-node-title">Phase 4</div>
+              <div class="flow-node-sub">Backend & Final Integration</div>
+            </div>
+          </div>
+          <div class="info-card" style="margin-top:14px;">
+            <div class="card-title">📌 Phase 1 Deliverable Status</div>
+            <div class="card-text">
+              Problem statement validated through clinical literature, stakeholder requirements identified, and functional scope finalized for Android implementation.
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    let currentSlide = 0;
+    let notesOpen = false;
+
+    function render() {
+      const slide = slides[currentSlide];
+      document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${slides.length}`;
+      document.getElementById('slideCanvas').innerHTML = slide.content;
+      document.getElementById('speakerNotesContent').innerHTML = slide.speakerNotes;
+      document.getElementById('progressBar').style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+      document.getElementById('prevBtn').disabled = currentSlide === 0;
+      document.getElementById('nextBtn').disabled = currentSlide === slides.length - 1;
+      document.getElementById('slideDropdown').value = currentSlide;
+    }
+
+    function init() {
+      const dropdown = document.getElementById('slideDropdown');
+      dropdown.innerHTML = '';
+      slides.forEach((s, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `Slide ${i + 1}: ${s.title}`;
+        dropdown.appendChild(opt);
+      });
+      render();
+    }
+
+    function nextSlide() { if (currentSlide < slides.length - 1) { currentSlide++; render(); } }
+    function prevSlide() { if (currentSlide > 0) { currentSlide--; render(); } }
+    function jumpToSlide(i) { currentSlide = i; render(); }
+    function toggleNotes() {
+      notesOpen = !notesOpen;
+      document.getElementById('speakerNotesDrawer').classList.toggle('open', notesOpen);
+      document.getElementById('notesBtnText').textContent = notesOpen ? 'Hide Notes (N)' : 'Notes (N)';
+    }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+        document.body.classList.add('fullscreen-mode');
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        document.body.classList.remove('fullscreen-mode');
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
+      else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); toggleNotes(); }
+    });
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

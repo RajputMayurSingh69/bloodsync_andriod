@@ -28,5 +28,10 @@ data class Appointment(
     val status: AppointmentStatus = AppointmentStatus.UPCOMING,
     val referenceCode: String,
     val reminderEnabled: Boolean = true,
-    val bookedAt: String = "2026-09-24"
+    val bookedAt: String = "2026-09-24",
+    val userId: String = "",
+    val donorName: String = "",
+    val donorPhone: String = "",
+    val donorBloodGroup: String = "",
+    val createdAtMillis: Long = 0L
 )
