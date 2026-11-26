@@ -821,9 +821,9 @@ class FirebaseSyncService(private val context: Context) {
         if (!doc.exists()) return null
         return try {
             UserProfile(
-                id = getSafeString(doc, "id").ifBlank { doc.id },
+                id = getSafeString(doc, "id").ifBlank { getSafeString(doc, "donorId") }.ifBlank { doc.id },
                 name = getSafeString(doc, "name").ifBlank { getSafeString(doc, "displayName") },
-                email = getSafeString(doc, "email"),
+                email = getSafeString(doc, "email").ifBlank { getSafeString(doc, "userEmail") }.ifBlank { getSafeString(doc, "mail") },
                 phone = getSafeString(doc, "phone"),
                 bloodGroup = getSafeString(doc, "bloodGroup"),
                 city = getSafeString(doc, "city"),
@@ -866,8 +866,8 @@ class FirebaseSyncService(private val context: Context) {
     }
 
     /**
-     * Checks if a user has already registered as a donor with complete registration details.
-     * Prevents direct Google login for unregistered users.
+     * Checks if a user has already registered as a donor / user in Firebase Cloud or Firebase Auth.
+     * Prevents direct Google login for unregistered users while allowing existing registered accounts through.
      */
     fun findRegisteredDonor(
         email: String,
@@ -876,13 +876,52 @@ class FirebaseSyncService(private val context: Context) {
     ) {
         val db = firestore
         val cleanEmail = email.trim().lowercase()
-        if (db == null || cleanEmail.isBlank()) {
+        val rawEmail = email.trim()
+        if (cleanEmail.isBlank()) {
             onResult(null)
             return
         }
 
         fun isValidProfile(p: UserProfile?): Boolean {
-            return p != null && p.email.trim().equals(cleanEmail, ignoreCase = true) && p.bloodGroup.trim().isNotBlank() && p.phone.trim().isNotBlank()
+            return p != null && (
+                p.email.trim().equals(cleanEmail, ignoreCase = true) ||
+                (!uid.isNullOrBlank() && p.id == uid)
+            )
+        }
+
+        fun checkFirebaseAuthMethods() {
+            val a = auth ?: FirebaseAuth.getInstance()
+            try {
+                a.fetchSignInMethodsForEmail(cleanEmail)
+                    .addOnSuccessListener { result ->
+                        val methods = result.signInMethods
+                        if (!methods.isNullOrEmpty()) {
+                            Log.d(tag, "Email $cleanEmail verified in Firebase Auth methods: $methods")
+                            val authProfile = UserProfile(
+                                id = uid ?: ("usr_" + cleanEmail.hashCode()),
+                                name = cleanEmail.substringBefore("@").replace(".", " "),
+                                email = cleanEmail,
+                                role = "user",
+                                registeredAt = System.currentTimeMillis()
+                            )
+                            onResult(authProfile)
+                        } else {
+                            onResult(null)
+                        }
+                    }
+                    .addOnFailureListener { e ->
+                        Log.w(tag, "fetchSignInMethodsForEmail failed for $cleanEmail: ${e.message}")
+                        onResult(null)
+                    }
+            } catch (e: Exception) {
+                Log.w(tag, "Error invoking fetchSignInMethodsForEmail: ${e.message}")
+                onResult(null)
+            }
+        }
+
+        if (db == null) {
+            checkFirebaseAuthMethods()
+            return
         }
 
         fun checkDonorRegistrationsByEmail() {
@@ -894,11 +933,21 @@ class FirebaseSyncService(private val context: Context) {
                     val match = snap.documents.firstOrNull()?.let { parseUserProfileDoc(it) }
                     if (isValidProfile(match)) {
                         onResult(match)
+                    } else if (rawEmail != cleanEmail) {
+                        db.collection("donor_registrations")
+                            .whereEqualTo("email", rawEmail)
+                            .limit(1)
+                            .get()
+                            .addOnSuccessListener { snap2 ->
+                                val match2 = snap2.documents.firstOrNull()?.let { parseUserProfileDoc(it) }
+                                if (isValidProfile(match2)) onResult(match2) else checkFirebaseAuthMethods()
+                            }
+                            .addOnFailureListener { checkFirebaseAuthMethods() }
                     } else {
-                        onResult(null)
+                        checkFirebaseAuthMethods()
                     }
                 }
-                .addOnFailureListener { onResult(null) }
+                .addOnFailureListener { checkFirebaseAuthMethods() }
         }
 
         fun checkDonorRegistrationsDoc() {
@@ -923,6 +972,16 @@ class FirebaseSyncService(private val context: Context) {
                     val match = snap.documents.firstOrNull()?.let { parseUserProfileDoc(it) }
                     if (isValidProfile(match)) {
                         onResult(match)
+                    } else if (rawEmail != cleanEmail) {
+                        db.collection("donors")
+                            .whereEqualTo("email", rawEmail)
+                            .limit(1)
+                            .get()
+                            .addOnSuccessListener { snap2 ->
+                                val match2 = snap2.documents.firstOrNull()?.let { parseUserProfileDoc(it) }
+                                if (isValidProfile(match2)) onResult(match2) else checkDonorRegistrationsDoc()
+                            }
+                            .addOnFailureListener { checkDonorRegistrationsDoc() }
                     } else {
                         checkDonorRegistrationsDoc()
                     }
@@ -952,6 +1011,16 @@ class FirebaseSyncService(private val context: Context) {
                     val match = snap.documents.firstOrNull()?.let { parseUserProfileDoc(it) }
                     if (isValidProfile(match)) {
                         onResult(match)
+                    } else if (rawEmail != cleanEmail) {
+                        db.collection("users")
+                            .whereEqualTo("email", rawEmail)
+                            .limit(1)
+                            .get()
+                            .addOnSuccessListener { snap2 ->
+                                val match2 = snap2.documents.firstOrNull()?.let { parseUserProfileDoc(it) }
+                                if (isValidProfile(match2)) onResult(match2) else checkDonorsDoc()
+                            }
+                            .addOnFailureListener { checkDonorsDoc() }
                     } else {
                         checkDonorsDoc()
                     }

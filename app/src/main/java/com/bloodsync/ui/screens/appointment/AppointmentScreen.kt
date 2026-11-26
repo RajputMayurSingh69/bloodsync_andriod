@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -243,72 +245,71 @@ fun AppointmentScreen(
 
             if (isBookingTab && !isBank) {
                 // Booking Form
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 80.dp),
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 80.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // 3-Month Donation Gap Cooldown Status Card
-                    item {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (isUnder3MonthCooldown) StatusWarningAmberLight else appColors.greenLight,
-                            border = BorderStroke(
-                                1.dp,
-                                if (isUnder3MonthCooldown) StatusWarningAmber.copy(alpha = 0.4f) else StatusEligibleGreen.copy(alpha = 0.4f)
-                            )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isUnder3MonthCooldown) StatusWarningAmberLight else appColors.greenLight,
+                        border = BorderStroke(
+                            1.dp,
+                            if (isUnder3MonthCooldown) StatusWarningAmber.copy(alpha = 0.4f) else StatusEligibleGreen.copy(alpha = 0.4f)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .size(38.dp)
+                                    .background(
+                                        if (isUnder3MonthCooldown) StatusWarningAmber else StatusEligibleGreen,
+                                        CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .background(
-                                            if (isUnder3MonthCooldown) StatusWarningAmber else StatusEligibleGreen,
-                                            CircleShape
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = if (isUnder3MonthCooldown) Icons.Rounded.HourglassEmpty else Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = if (isUnder3MonthCooldown) "WHO 90-Day Gap Active" else "Eligible to Book Today",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        color = if (isUnder3MonthCooldown) StatusWarningAmber else StatusEligibleGreen
-                                    )
-                                    Text(
-                                        text = if (isUnder3MonthCooldown)
-                                            "Earliest allowed slot is on or after $nextEligibleDateStr (${eligibilityResult.daysRemaining} days remaining)."
-                                        else
-                                            "You have satisfied the 3-month interval rule and can donate whole blood.",
-                                        fontSize = 11.sp,
-                                        color = appColors.textSecondary,
-                                        lineHeight = 15.sp
-                                    )
-                                }
+                                Icon(
+                                    imageVector = if (isUnder3MonthCooldown) Icons.Rounded.HourglassEmpty else Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (isUnder3MonthCooldown) "WHO 90-Day Gap Active" else "Eligible to Book Today",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = if (isUnder3MonthCooldown) StatusWarningAmber else StatusEligibleGreen
+                                )
+                                Text(
+                                    text = if (isUnder3MonthCooldown)
+                                        "Earliest allowed slot is on or after $nextEligibleDateStr (${eligibilityResult.daysRemaining} days remaining)."
+                                    else
+                                        "You have satisfied the 3-month interval rule and can donate whole blood.",
+                                    fontSize = 11.sp,
+                                    color = appColors.textSecondary,
+                                    lineHeight = 15.sp
+                                )
                             }
                         }
                     }
 
                     // Step 1: Date Strip
-                    item {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -442,112 +443,105 @@ fun AppointmentScreen(
                                 }
                             }
                         }
-                    }
 
                     // Step 2: Time Slot Picker (Pill Chips)
-                    item {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = "2. Preferred Time Slot",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = appColors.textPrimary
-                            )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "2. Preferred Time Slot",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = appColors.textPrimary
+                        )
 
-                            val slots = listOf("10:30 AM", "12:00 PM", "02:30 PM", "04:00 PM")
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                slots.forEach { slot ->
-                                    val isSelected = selectedTimeSlot == slot
-                                    BloodSyncChip(
-                                        text = slot,
-                                        selected = isSelected,
-                                        onClick = { selectedTimeSlot = slot },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                        val slots = listOf("10:30 AM", "12:00 PM", "02:30 PM", "04:00 PM")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            slots.forEach { slot ->
+                                val isSelected = selectedTimeSlot == slot
+                                BloodSyncChip(
+                                    text = slot,
+                                    selected = isSelected,
+                                    onClick = { selectedTimeSlot = slot },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }
 
                     // Step 3: Donation Type (Pill Chips)
-                    item {
-                        Column(
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "3. Donation Type",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = appColors.textPrimary
+                        )
+
+                        val types = listOf(
+                            "Whole Blood 450ml",
+                            "Platelets",
+                            "Plasma"
+                        )
+
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = "3. Donation Type",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = appColors.textPrimary
-                            )
-
-                            val types = listOf(
-                                "Whole Blood 450ml",
-                                "Platelets",
-                                "Plasma"
-                            )
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                types.forEach { type ->
-                                    val isSelected = selectedDonationType.startsWith(type.take(5))
-                                    BloodSyncChip(
-                                        text = type,
-                                        selected = isSelected,
-                                        onClick = { selectedDonationType = type },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                            types.forEach { type ->
+                                val isSelected = selectedDonationType.startsWith(type.take(5))
+                                BloodSyncChip(
+                                    text = type,
+                                    selected = isSelected,
+                                    onClick = { selectedDonationType = type },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }
 
                     // Confirm Booking Pill Button
-                    item {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        BloodSyncButton(
-                            text = if (isDateAllowedBy3MonthRule) "Confirm Appointment Slot" else "Date Cooldown Required",
-                            onClick = {
-                                if (!isDateAllowedBy3MonthRule) {
-                                    Toast.makeText(
-                                        context,
-                                        "WHO 3-Month Rule: Earliest eligible date is $nextEligibleDateStr",
-                                        Toast.LENGTH_LONG
-                                    ).show()
-                                    return@BloodSyncButton
-                                }
-                                val bank = selectedBloodBank ?: bloodBanks.firstOrNull() ?: BloodBank(
-                                    id = "bb_central",
-                                    name = "Central Blood Bank",
-                                    address = "District Hospital Campus",
-                                    distanceKm = 1.5,
-                                    openHours = "24/7 Operations",
-                                    phone = "+91 98250 12345",
-                                    bloodStockStatus = "Adequate Stock: All Types"
-                                )
-                                val apt = repository.bookAppointment(
-                                    bloodBank = bank,
-                                    date = selectedDate,
-                                    timeSlot = selectedTimeSlot,
-                                    donationType = selectedDonationType
-                                )
-                                confirmedAppointment = apt
-                            },
-                            enabled = isDateAllowedBy3MonthRule,
-                            icon = Icons.Rounded.CheckCircle,
-                            height = 50.dp,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(2.dp))
+                    BloodSyncButton(
+                        text = if (isDateAllowedBy3MonthRule) "Confirm Appointment Slot" else "Date Cooldown Required",
+                        onClick = {
+                            if (!isDateAllowedBy3MonthRule) {
+                                Toast.makeText(
+                                    context,
+                                    "WHO 3-Month Rule: Earliest eligible date is $nextEligibleDateStr",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                return@BloodSyncButton
+                            }
+                            val bank = selectedBloodBank ?: bloodBanks.firstOrNull() ?: BloodBank(
+                                id = "bb_central",
+                                name = "Central Blood Bank",
+                                address = "District Hospital Campus",
+                                distanceKm = 1.5,
+                                openHours = "24/7 Operations",
+                                phone = "+91 98250 12345",
+                                bloodStockStatus = "Adequate Stock: All Types"
+                            )
+                            val apt = repository.bookAppointment(
+                                bloodBank = bank,
+                                date = selectedDate,
+                                timeSlot = selectedTimeSlot,
+                                donationType = selectedDonationType
+                            )
+                            confirmedAppointment = apt
+                        },
+                        enabled = isDateAllowedBy3MonthRule,
+                        icon = Icons.Rounded.CheckCircle,
+                        height = 50.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             } else {
                 // My Appointments List

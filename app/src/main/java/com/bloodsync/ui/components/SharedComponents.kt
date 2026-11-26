@@ -59,48 +59,64 @@ fun BloodSyncCard(
     val effectiveBorderColor = if (borderColor != Color.Unspecified) borderColor else appColors.border
     val effectiveShadowColor = if (shadowColor != Color.Unspecified) shadowColor else appColors.cardShadow
 
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed && onClick != null) 0.985f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "cardScale"
-    )
-
     val appliedBorder = border ?: BorderStroke(borderWidth, effectiveBorderColor)
 
-    Surface(
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .shadow(
-                elevation = elevation,
-                shape = shape,
-                ambientColor = Color.Black.copy(alpha = 0.04f),
-                spotColor = effectiveShadowColor
-            )
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(
-                        interactionSource = interactionSource,
-                        indication = ripple(color = appColors.primary.copy(alpha = 0.12f)),
-                        onClick = onClick
-                    )
-                } else Modifier
+    if (onClick != null) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val scale by animateFloatAsState(
+            targetValue = if (isPressed) 0.985f else 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMedium
             ),
-        shape = shape,
-        color = effectiveBg,
-        border = appliedBorder
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            content = content
+            label = "cardScale"
         )
+
+        Surface(
+            modifier = modifier
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .shadow(
+                    elevation = elevation,
+                    shape = shape,
+                    ambientColor = Color.Black.copy(alpha = 0.04f),
+                    spotColor = effectiveShadowColor
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(color = appColors.primary.copy(alpha = 0.12f)),
+                    onClick = onClick
+                ),
+            shape = shape,
+            color = effectiveBg,
+            border = appliedBorder
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                content = content
+            )
+        }
+    } else {
+        Surface(
+            modifier = modifier
+                .shadow(
+                    elevation = elevation,
+                    shape = shape,
+                    ambientColor = Color.Black.copy(alpha = 0.04f),
+                    spotColor = effectiveShadowColor
+                ),
+            shape = shape,
+            color = effectiveBg,
+            border = appliedBorder
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                content = content
+            )
+        }
     }
 }
 
@@ -528,6 +544,8 @@ fun AnimatedCounter(
         fontSize = fontSize,
         fontWeight = fontWeight,
         color = color,
+        maxLines = 1,
+        softWrap = false,
         modifier = modifier
     )
 }
@@ -664,7 +682,9 @@ fun StatusPillBadge(
                 text = text,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = effectiveTextColor
+                color = effectiveTextColor,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

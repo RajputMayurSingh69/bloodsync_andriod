@@ -10,6 +10,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -65,25 +67,23 @@ fun HealthTrackerScreen(
         contentWindowInsets = WindowInsets.systemBars,
         containerColor = appColors.background
     ) { innerPadding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 90.dp),
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 90.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // ── 1. Dynamic Eligibility Status Card with WHO Circular Gauge ─
-            item {
-                EligibilityStatusBanner(
-                    result = eligibilityResult,
-                    lastDonationDate = healthRecord.lastDonationDateString,
-                    onBookAppointment = onBookAppointment
-                )
-            }
+            EligibilityStatusBanner(
+                result = eligibilityResult,
+                lastDonationDate = healthRecord.lastDonationDateString,
+                onBookAppointment = onBookAppointment
+            )
 
             // ── 2. Medical Checklist & Deferral Screen ───────────────────
-            item {
-                BloodSyncCard(modifier = Modifier.fillMaxWidth()) {
+            BloodSyncCard(modifier = Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
@@ -157,64 +157,61 @@ fun HealthTrackerScreen(
                         )
                     }
                 }
-            }
 
             // ── 3. Pre-Donation Clinical Health Guidelines ───────────────
-            item {
-                BloodSyncCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(appColors.greenLight, RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.HealthAndSafety,
-                                contentDescription = null,
-                                tint = StatusEligibleGreen,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "Clinical Preparation Guidelines",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = appColors.textPrimary
-                            )
-                            Text(
-                                text = "Recommended medical steps before giving blood",
-                                fontSize = 12.sp,
-                                color = appColors.textMuted
-                            )
-                        }
+            BloodSyncCard(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(appColors.greenLight, RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.HealthAndSafety,
+                            contentDescription = null,
+                            tint = StatusEligibleGreen,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    HealthTipItem(
-                        icon = "💧",
-                        title = "Hydrate Well",
-                        description = "Drink 500ml (16 oz) of water or juice 1-2 hours before donation."
-                    )
-                    HealthTipItem(
-                        icon = "🥗",
-                        title = "Iron-Rich Foods",
-                        description = "Consume spinach, beans, eggs, or lentils to maintain optimal hemoglobin."
-                    )
-                    HealthTipItem(
-                        icon = "🚫",
-                        title = "Avoid Fatty Meals",
-                        description = "Skip burgers, fried food, or heavy creams as fats interfere with blood screening."
-                    )
-                    HealthTipItem(
-                        icon = "😴",
-                        title = "Adequate Sleep",
-                        description = "Get at least 7-8 hours of sound sleep the night prior to your appointment."
-                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "Clinical Preparation Guidelines",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = appColors.textPrimary
+                        )
+                        Text(
+                            text = "Recommended medical steps before giving blood",
+                            fontSize = 12.sp,
+                            color = appColors.textMuted
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                HealthTipItem(
+                    icon = "💧",
+                    title = "Hydrate Well",
+                    description = "Drink 500ml (16 oz) of water or juice 1-2 hours before donation."
+                )
+                HealthTipItem(
+                    icon = "🥗",
+                    title = "Iron-Rich Foods",
+                    description = "Consume spinach, beans, eggs, or lentils to maintain optimal hemoglobin."
+                )
+                HealthTipItem(
+                    icon = "🚫",
+                    title = "Avoid Fatty Meals",
+                    description = "Skip burgers, fried food, or heavy creams as fats interfere with blood screening."
+                )
+                HealthTipItem(
+                    icon = "😴",
+                    title = "Adequate Sleep",
+                    description = "Get at least 7-8 hours of sound sleep the night prior to your appointment."
+                )
             }
         }
     }
@@ -234,7 +231,7 @@ fun EligibilityStatusBanner(
     }
     val containerBg = when (result.status) {
         EligibilityStatus.ELIGIBLE -> appColors.greenLight
-        EligibilityStatus.ELIGIBLE_FUTURE -> StatusWarningAmberLight
+        EligibilityStatus.ELIGIBLE_FUTURE -> appColors.yellowLight
         EligibilityStatus.NOT_ELIGIBLE -> appColors.redLight
     }
 

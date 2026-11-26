@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -106,23 +107,23 @@ fun BankInventoryScreen(
         contentWindowInsets = WindowInsets.statusBars,
         containerColor = appColors.background
     ) { innerPadding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // 1. KPI Metrics Header with AnimatedCounters
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                     // Total Stock
                     BloodSyncCard(modifier = Modifier.weight(1f)) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Row(
@@ -134,13 +135,14 @@ fun BankInventoryScreen(
                                     text = "Total Units",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = appColors.textMuted
+                                    color = appColors.textMuted,
+                                    maxLines = 1
                                 )
                                 Box(
                                     modifier = Modifier
                                         .size(24.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(StatusEligibleGreenLight),
+                                        .background(appColors.greenLight),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -153,14 +155,15 @@ fun BankInventoryScreen(
                             }
                             AnimatedCounter(
                                 targetValue = totalUnits,
-                                fontSize = 24.sp,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = appColors.textPrimary
                             )
                             Text(
                                 text = "Across 8 Groups",
                                 fontSize = 10.sp,
-                                color = appColors.textSecondary
+                                color = appColors.textSecondary,
+                                maxLines = 1
                             )
                         }
                     }
@@ -172,7 +175,7 @@ fun BankInventoryScreen(
                         borderColor = if (criticalGroups.isNotEmpty()) appColors.primary.copy(alpha = 0.4f) else appColors.border
                     ) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Row(
@@ -184,13 +187,14 @@ fun BankInventoryScreen(
                                     text = "Critical",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (criticalGroups.isNotEmpty()) BloodRedPrimary else appColors.textMuted
+                                    color = if (criticalGroups.isNotEmpty()) BloodRedPrimary else appColors.textMuted,
+                                    maxLines = 1
                                 )
                                 Box(
                                     modifier = Modifier
                                         .size(24.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(if (criticalGroups.isNotEmpty()) BloodRedPrimary else StatusWarningAmberLight),
+                                        .background(if (criticalGroups.isNotEmpty()) BloodRedPrimary else appColors.yellowLight),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -203,14 +207,15 @@ fun BankInventoryScreen(
                             }
                             AnimatedCounter(
                                 targetValue = criticalGroups.size,
-                                fontSize = 24.sp,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = if (criticalGroups.isNotEmpty()) BloodRedPrimary else appColors.textPrimary
                             )
                             Text(
                                 text = if (criticalGroups.isNotEmpty()) "Shortages Detected" else "Zero Shortages",
                                 fontSize = 10.sp,
-                                color = if (criticalGroups.isNotEmpty()) BloodRedPrimary else appColors.textSecondary
+                                color = if (criticalGroups.isNotEmpty()) BloodRedPrimary else appColors.textSecondary,
+                                maxLines = 1
                             )
                         }
                     }
@@ -218,7 +223,7 @@ fun BankInventoryScreen(
                     // Optimal Groups
                     BloodSyncCard(modifier = Modifier.weight(1f)) {
                         Column(
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Row(
@@ -230,13 +235,14 @@ fun BankInventoryScreen(
                                     text = "Optimal",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = appColors.textMuted
+                                    color = appColors.textMuted,
+                                    maxLines = 1
                                 )
                                 Box(
                                     modifier = Modifier
                                         .size(24.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(StatusEligibleGreenLight),
+                                        .background(appColors.greenLight),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
@@ -249,146 +255,138 @@ fun BankInventoryScreen(
                             }
                             AnimatedCounter(
                                 targetValue = optimalGroupsCount,
-                                fontSize = 24.sp,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = StatusEligibleGreen
                             )
                             Text(
                                 text = "> 65% Capacity",
                                 fontSize = 10.sp,
-                                color = appColors.textSecondary
+                                color = appColors.textSecondary,
+                                maxLines = 1
                             )
                         }
                     }
                 }
-            }
 
             // 2. Urgent Supply Warning Banner (if shortages exist)
             if (criticalGroups.isNotEmpty()) {
-                item {
-                    BloodSyncCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        backgroundColor = BloodRedLight,
-                        borderColor = BloodRedPrimary.copy(alpha = 0.35f)
+                BloodSyncCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    backgroundColor = appColors.redLight,
+                    borderColor = BloodRedPrimary.copy(alpha = 0.35f)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Row(
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(BloodRedPrimary),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(BloodRedPrimary),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Warning,
-                                    contentDescription = null,
-                                    tint = MedicalWhite,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Critical Stock Shortage",
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 14.sp,
-                                    color = BloodRedPrimary
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "Reserves under 35% for ${criticalGroups.joinToString(", ")}. Restock immediately to maintain emergency readiness.",
-                                    fontSize = 12.sp,
-                                    color = TextPrimaryDark,
-                                    lineHeight = 16.sp
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MedicalWhite,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Critical Stock Shortage",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 14.sp,
+                                color = BloodRedPrimary
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Reserves under 35% for ${criticalGroups.joinToString(", ")}. Restock immediately to maintain emergency readiness.",
+                                fontSize = 12.sp,
+                                color = appColors.textPrimary,
+                                lineHeight = 16.sp
+                            )
                         }
                     }
                 }
             }
 
             // 3. Search Bar
-            item {
-                BloodSyncTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    label = "Search Blood Group",
-                    placeholder = "Filter blood groups (e.g. O-, A+, B)...",
-                    leadingIcon = Icons.Default.Search,
-                    trailingIcon = if (searchQuery.isNotEmpty()) {
-                        {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    imageVector = Icons.Default.Clear,
-                                    contentDescription = "Clear",
-                                    tint = MedicalTextMuted,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
+            BloodSyncTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                label = "Search Blood Group",
+                placeholder = "Filter blood groups (e.g. O-, A+, B)...",
+                leadingIcon = Icons.Default.Search,
+                trailingIcon = if (searchQuery.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(
+                                imageVector = Icons.Default.Clear,
+                                contentDescription = "Clear",
+                                tint = MedicalTextMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
-                    } else null,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+                    }
+                } else null,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             // 4. Filter Chips (Pill-shaped)
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    InventoryFilter.entries.forEach { filter ->
-                        val isSelected = selectedFilter == filter
-                        Surface(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50.dp))
-                                .clickable { selectedFilter = filter },
-                            shape = RoundedCornerShape(50.dp),
-                            color = if (isSelected) appColors.primary else appColors.surface,
-                            border = BorderStroke(
-                                1.dp,
-                                if (isSelected) appColors.primary else appColors.border
-                            )
-                        ) {
-                            Text(
-                                text = filter.label,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else appColors.textSecondary
-                            )
-                        }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                InventoryFilter.entries.forEach { filter ->
+                    val isSelected = selectedFilter == filter
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50.dp))
+                            .clickable { selectedFilter = filter },
+                        shape = RoundedCornerShape(50.dp),
+                        color = if (isSelected) appColors.primary else appColors.surface,
+                        border = BorderStroke(
+                            1.dp,
+                            if (isSelected) appColors.primary else appColors.border
+                        )
+                    ) {
+                        Text(
+                            text = filter.label,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            fontSize = 12.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) Color.White else appColors.textSecondary
+                        )
                     }
                 }
             }
 
             // 5. Blood Group Inventory Cards or Empty Search State
             if (filteredGroups.isEmpty()) {
-                item {
-                    EmptyState(
-                        title = "No Blood Groups Found",
-                        message = "No blood groups found matching '$searchQuery' under '${selectedFilter.label}'.",
-                        icon = Icons.Default.Info,
-                        actionText = "Reset Filters",
-                        onActionClick = {
-                            searchQuery = ""
-                            selectedFilter = InventoryFilter.ALL
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 24.dp)
-                    )
-                }
+                EmptyState(
+                    title = "No Blood Groups Found",
+                    message = "No blood groups found matching '$searchQuery' under '${selectedFilter.label}'.",
+                    icon = Icons.Default.Info,
+                    actionText = "Reset Filters",
+                    onActionClick = {
+                        searchQuery = ""
+                        selectedFilter = InventoryFilter.ALL
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 24.dp)
+                )
             } else {
-                items(filteredGroups, key = { it }) { group ->
+                filteredGroups.forEach { group ->
                     val units = bloodStock[group] ?: 0
                     val maxCap = capacities[group] ?: 100
                     val pct = ((units.toFloat() / maxCap.toFloat()) * 100f).coerceIn(0f, 100f)
@@ -407,9 +405,9 @@ fun BankInventoryScreen(
                         else -> StatusWarningAmber
                     }
                     val statusBg = when {
-                        isLow -> BloodRedLight
-                        isOptimal -> StatusEligibleGreenLight
-                        else -> StatusWarningAmberLight
+                        isLow -> appColors.redLight
+                        isOptimal -> appColors.greenLight
+                        else -> appColors.yellowLight
                     }
 
                     BloodSyncCard(
@@ -431,16 +429,17 @@ fun BankInventoryScreen(
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f, fill = false)
                                 ) {
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(10.dp),
                                         color = BloodRedPrimary
                                     ) {
                                         Text(
                                             text = group,
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                                            fontSize = 15.sp,
+                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = MedicalWhite
                                         )
@@ -449,17 +448,21 @@ fun BankInventoryScreen(
                                     Column {
                                         Text(
                                             text = "Blood Group $group",
-                                            fontSize = 15.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = appColors.textPrimary
+                                            color = appColors.textPrimary,
+                                            maxLines = 1
                                         )
                                         Text(
                                             text = "Storage Capacity: $maxCap Units",
                                             fontSize = 11.sp,
-                                            color = appColors.textMuted
+                                            color = appColors.textMuted,
+                                            maxLines = 1
                                         )
                                     }
                                 }
+
+                                Spacer(modifier = Modifier.width(6.dp))
 
                                 StatusPillBadge(
                                     text = statusLabel,
@@ -509,7 +512,7 @@ fun BankInventoryScreen(
                                     .fillMaxWidth()
                                     .height(10.dp)
                                     .clip(RoundedCornerShape(5.dp))
-                                    .background(WarmLightSurface)
+                                    .background(appColors.surfaceVariant)
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -521,7 +524,7 @@ fun BankInventoryScreen(
                             }
 
                             HorizontalDivider(
-                                color = SoftBorderPink,
+                                color = appColors.divider,
                                 thickness = 0.5.dp
                             )
 
@@ -588,14 +591,14 @@ fun BankInventoryScreen(
                                         .clip(RoundedCornerShape(50.dp))
                                         .clickable { editTargetGroup = group },
                                     shape = RoundedCornerShape(50.dp),
-                                    color = WarmLightSurface,
-                                    border = BorderStroke(1.dp, SoftBorderPink)
+                                    color = appColors.surfaceVariant,
+                                    border = BorderStroke(1.dp, appColors.border)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = Icons.Default.Edit,
                                             contentDescription = "Edit units",
-                                            tint = TextSecondaryGrey,
+                                            tint = appColors.textSecondary,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
@@ -617,8 +620,8 @@ fun BankInventoryScreen(
         Dialog(onDismissRequest = { editTargetGroup = null }) {
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = MedicalWhite,
-                border = BorderStroke(1.dp, SoftBorderPink),
+                color = appColors.cardBackground,
+                border = BorderStroke(1.dp, appColors.border),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
@@ -688,7 +691,7 @@ fun BankInventoryScreen(
                         shape = RoundedCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = BloodRedPrimary,
-                            unfocusedBorderColor = SoftBorderPink,
+                            unfocusedBorderColor = appColors.border,
                             cursorColor = BloodRedPrimary
                         ),
                         modifier = Modifier.fillMaxWidth()
@@ -710,7 +713,7 @@ fun BankInventoryScreen(
                                         inputUnitsText = (cur + delta).coerceAtMost(maxCap).toString()
                                     },
                                 shape = RoundedCornerShape(50.dp),
-                                color = StatusEligibleGreenLight,
+                                color = appColors.greenLight,
                                 border = BorderStroke(1.dp, StatusEligibleGreen.copy(alpha = 0.25f))
                             ) {
                                 Text(
@@ -732,7 +735,7 @@ fun BankInventoryScreen(
                         OutlinedButton(
                             onClick = { editTargetGroup = null },
                             shape = RoundedCornerShape(50.dp),
-                            border = BorderStroke(1.dp, SoftBorderPink),
+                            border = BorderStroke(1.dp, appColors.border),
                             modifier = Modifier.weight(1f)
                         ) {
                             Text("Cancel", color = appColors.textSecondary, fontWeight = FontWeight.SemiBold)

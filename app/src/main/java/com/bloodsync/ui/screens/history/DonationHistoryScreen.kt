@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -75,16 +77,16 @@ fun DonationHistoryScreen(
         contentWindowInsets = WindowInsets.systemBars,
         containerColor = appColors.background
     ) { innerPadding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 90.dp),
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 90.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // ── Lifetime Impact Summary Card ─────────────────────────────────
-            item {
-                BloodSyncCard(modifier = Modifier.fillMaxWidth()) {
+            BloodSyncCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -150,27 +152,22 @@ fun DonationHistoryScreen(
                         )
                     }
                 }
-            }
 
-            item {
-                SectionHeader(
-                    title = "Verified Records Timeline",
-                    subtitle = "Complete chronological log"
-                )
-            }
+            SectionHeader(
+                title = "Verified Records Timeline",
+                subtitle = "Complete chronological log"
+            )
 
             if (donationHistory.isEmpty()) {
-                item {
-                    EmptyState(
-                        title = "No Donation Records",
-                        message = "You have not logged any blood donations yet. Track your journey and earn milestone certificates.",
-                        icon = Icons.Rounded.EventNote,
-                        actionText = "Log First Donation",
-                        onActionClick = { showLogDonationDialog = true }
-                    )
-                }
+                EmptyState(
+                    title = "No Donation Records",
+                    message = "You have not logged any blood donations yet. Track your journey and earn milestone certificates.",
+                    icon = Icons.Rounded.EventNote,
+                    actionText = "Log First Donation",
+                    onActionClick = { showLogDonationDialog = true }
+                )
             } else {
-                items(donationHistory, key = { it.id }) { record ->
+                donationHistory.forEach { record ->
                     ModernDonationHistoryCard(
                         record = record,
                         onClick = { selectedDonationForDetails = record },

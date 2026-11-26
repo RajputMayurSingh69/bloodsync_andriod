@@ -24,11 +24,10 @@ service cloud.firestore {
              isValidBloodGroup(request.resource.data.bloodGroup);
     }
 
-    // 1. Private User Profile: Owner-only read/write with strict payload schema validation
+    // 1. Private User Profile: Authenticated read, Owner-only write
     match /users/{userId} {
-      allow read: if isOwner(userId);
-      allow create, update: if isOwner(userId) && isValidUserPayload();
-      allow delete: if isOwner(userId);
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isOwner(userId);
 
       // User's private subcollections (donations, certificates, etc.)
       match /{subcollection=**} {

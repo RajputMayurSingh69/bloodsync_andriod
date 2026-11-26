@@ -269,14 +269,14 @@ fun ProfileScreen(
                             }
                             StatusPillBadge(
                                 text = "🏆 $badgeText Lifesaver • ${profile.totalDonations} Donations",
-                                backgroundColor = BloodRedLight,
+                                backgroundColor = appColors.redLight,
                                 contentColor = BloodRedPrimary,
                                 showBeacon = false
                             )
                             Spacer(modifier = Modifier.height(14.dp))
                         }
 
-                        HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                        HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                         Spacer(modifier = Modifier.height(14.dp))
 
                         // 3 Metric Impact Badges with AnimatedCounter
@@ -300,7 +300,7 @@ fun ProfileScreen(
                                 )
                             }
 
-                            Box(modifier = Modifier.height(30.dp).width(1.dp).background(MedicalBorder))
+                            Box(modifier = Modifier.height(30.dp).width(1.dp).background(appColors.divider))
 
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 AnimatedCounter(
@@ -318,7 +318,7 @@ fun ProfileScreen(
                                 )
                             }
 
-                            Box(modifier = Modifier.height(30.dp).width(1.dp).background(MedicalBorder))
+                            Box(modifier = Modifier.height(30.dp).width(1.dp).background(appColors.divider))
 
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 AnimatedCounter(
@@ -362,7 +362,7 @@ fun ProfileScreen(
                         if (!isEditing) {
                             Surface(
                                 shape = RoundedCornerShape(50.dp),
-                                color = BloodRedLight,
+                                color = appColors.redLight,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(50.dp))
                                     .clickable { isEditing = true }
@@ -481,10 +481,10 @@ fun ProfileScreen(
                                                 .clip(RoundedCornerShape(50.dp))
                                                 .clickable { genderInput = gKey },
                                             shape = RoundedCornerShape(50.dp),
-                                            color = if (isSelected) BloodRedPrimary else MedicalWhite,
+                                            color = if (isSelected) BloodRedPrimary else appColors.cardBackground,
                                             border = BorderStroke(
                                                 1.dp,
-                                                if (isSelected) BloodRedPrimary else MedicalBorder
+                                                if (isSelected) BloodRedPrimary else appColors.border
                                             )
                                         ) {
                                             Row(
@@ -495,14 +495,14 @@ fun ProfileScreen(
                                                 Icon(
                                                     imageVector = gIcon,
                                                     contentDescription = null,
-                                                    tint = if (isSelected) MedicalWhite else BloodRedPrimary,
+                                                    tint = if (isSelected) Color.White else BloodRedPrimary,
                                                     modifier = Modifier.size(16.dp)
                                                 )
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 Text(
                                                     text = gLabel,
                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                    color = if (isSelected) MedicalWhite else appColors.textPrimary,
+                                                    color = if (isSelected) Color.White else appColors.textPrimary,
                                                     fontSize = 12.sp
                                                 )
                                             }
@@ -608,25 +608,25 @@ fun ProfileScreen(
                         // Display Mode Rows
                         if (profile.role == "blood_bank") {
                             ProfileDetailRow(Icons.Default.LocalHospital, "Institution Name", profile.name.ifBlank { "Not Specified" }, BloodRedPrimary)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.Badge, "License Number", profile.licenseNumber.ifBlank { "Not Added" }, StatusEligibleGreen)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.Person, "Contact Person", profile.contactPerson.ifBlank { "Not Added" }, StatusWarningAmber)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.Phone, "Helpline Number", profile.phone.ifBlank { "Not Added" }, StatusEligibleGreen)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.Email, "Email Address", profile.email.ifBlank { "Not Added" }, StatusWarningAmber)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.AccessTime, "Operating Hours", profile.operatingHours.ifBlank { "24/7" }, BloodRedPrimary)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.LocationCity, "City / Region", profile.city.ifBlank { "Not Added" }, BloodRedPrimary)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.Home, "Facility Address", profile.address.ifBlank { "Not Added" }, StatusEligibleGreen)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.Language, "Website", profile.website.ifBlank { "Not Added" }, BloodRedPrimary)
                         } else {
                             ProfileDetailRow(Icons.Default.Bloodtype, "Blood Group", profile.bloodGroup.ifBlank { "Not Specified" }, BloodRedPrimary)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(
                                 when (profile.gender) {
                                     "Female" -> Icons.Default.Female
@@ -638,15 +638,15 @@ fun ProfileScreen(
                                 profile.gender.ifBlank { "Not Specified" },
                                 StatusEligibleGreen
                             )
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.Cake, "Age", if (profile.age > 0) "${profile.age} Years" else "Not Specified", StatusWarningAmber)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.Phone, "Phone Number", profile.phone.ifBlank { "Not Added" }, StatusEligibleGreen)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.Email, "Email Address", profile.email.ifBlank { "Not Added" }, StatusWarningAmber)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.LocationCity, "City / Region", profile.city.ifBlank { "Not Added" }, BloodRedPrimary)
-                            HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                             ProfileDetailRow(Icons.Default.Home, "Residential Address", profile.address.ifBlank { "Not Added" }, StatusEligibleGreen)
                         }
                     }
@@ -678,7 +678,7 @@ fun ProfileScreen(
                             }
                         )
 
-                        HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                        HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
 
                         PreferenceSwitchRow(
                             title = "Available for Urgent Calls",
@@ -689,7 +689,7 @@ fun ProfileScreen(
                             }
                         )
 
-                        HorizontalDivider(color = MedicalBorder, thickness = 0.5.dp)
+                        HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
                     }
 
                     PreferenceSwitchRow(
@@ -708,7 +708,7 @@ fun ProfileScreen(
             // ==============================================================
             BloodSyncCard(
                 modifier = Modifier.fillMaxWidth(),
-                backgroundColor = BloodRedLight,
+                backgroundColor = appColors.redLight,
                 borderColor = BloodRedPrimary.copy(alpha = 0.35f)
             ) {
                 Row(
@@ -744,7 +744,7 @@ fun ProfileScreen(
                             Text(
                                 text = "24/7 National Toll-Free: 104",
                                 fontSize = 12.sp,
-                                color = TextPrimaryDark
+                                color = appColors.textPrimary
                             )
                         }
                     }
@@ -789,7 +789,7 @@ fun ProfileScreen(
                     Box(
                         modifier = Modifier
                             .size(42.dp)
-                            .background(BloodRedLight, CircleShape),
+                            .background(appColors.redLight, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -938,7 +938,7 @@ private fun PreferenceSwitchRow(
             colors = SwitchDefaults.colors(
                 checkedThumbColor = MedicalWhite,
                 checkedTrackColor = StatusEligibleGreen,
-                uncheckedTrackColor = MedicalBorder
+                uncheckedTrackColor = appColors.border
             )
         )
     }

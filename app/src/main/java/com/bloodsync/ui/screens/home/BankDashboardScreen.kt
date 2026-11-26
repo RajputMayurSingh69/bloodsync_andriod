@@ -5,8 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -76,27 +76,6 @@ fun BankDashboardScreen(
         }
     }
 
-    // Pulse animation for LIVE SYSTEM beacon
-    val pulseTransition = rememberInfiniteTransition(label = "pulseTransition")
-    val pulseScale by pulseTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.4f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulseScale"
-    )
-    val pulseAlpha by pulseTransition.animateFloat(
-        initialValue = 0.6f,
-        targetValue = 0.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulseAlpha"
-    )
-
     Scaffold(
         topBar = {
             BloodSyncTopBar(
@@ -109,94 +88,77 @@ fun BankDashboardScreen(
         contentWindowInsets = WindowInsets.statusBars,
         containerColor = appColors.background
     ) { padding ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // ========================================================
             // 1. BOX: FACILITY STATUS & PROMINENT LICENSE NUMBER
             // ========================================================
-            item {
-                BloodSyncCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    borderColor = appColors.border
+            BloodSyncCard(
+                modifier = Modifier.fillMaxWidth(),
+                borderColor = appColors.border
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    // Top Badges Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Top Badges Row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = appColors.greenLight,
+                            border = BorderStroke(1.dp, StatusEligibleGreen.copy(alpha = 0.35f))
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = StatusEligibleGreenLight,
-                                border = BorderStroke(1.dp, StatusEligibleGreen.copy(alpha = 0.35f))
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = null,
-                                        tint = StatusEligibleGreen,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Text(
-                                        text = "VERIFIED BLOOD BANK",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = StatusEligibleGreen
-                                    )
-                                }
-                            }
-
-                            // Pulsing LIVE SYSTEM Beacon Box
-                            Surface(
-                                shape = RoundedCornerShape(50.dp),
-                                color = StatusEligibleGreenLight,
-                                border = BorderStroke(1.dp, StatusEligibleGreen.copy(alpha = 0.3f))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier.size(12.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size((10 * pulseScale).dp)
-                                                .background(
-                                                    StatusEligibleGreen.copy(alpha = pulseAlpha),
-                                                    CircleShape
-                                                )
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .size(6.dp)
-                                                .background(StatusEligibleGreen, CircleShape)
-                                        )
-                                    }
-                                    Text(
-                                        text = "LIVE SYSTEM",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = StatusEligibleGreen
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = StatusEligibleGreen,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "VERIFIED BLOOD BANK",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = StatusEligibleGreen
+                                )
                             }
                         }
+
+                        // Pulsing LIVE SYSTEM Beacon Box
+                        Surface(
+                            shape = RoundedCornerShape(50.dp),
+                            color = appColors.greenLight,
+                            border = BorderStroke(1.dp, StatusEligibleGreen.copy(alpha = 0.3f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                LiveBeaconDot()
+                                Text(
+                                    text = "LIVE SYSTEM",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = StatusEligibleGreen
+                                )
+                            }
+                        }
+                    }
 
                         // Facility Name
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -216,7 +178,7 @@ fun BankDashboardScreen(
                         // DEDICATED PROMINENT LICENSE NUMBER BOX
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = if (effectiveLicense.isNotBlank()) BloodRedLight else StatusWarningAmberLight,
+                            color = if (effectiveLicense.isNotBlank()) appColors.redLight else appColors.yellowLight,
                             border = BorderStroke(
                                 1.dp,
                                 if (effectiveLicense.isNotBlank()) BloodRedPrimary.copy(alpha = 0.4f) else StatusWarningAmber.copy(alpha = 0.4f)
@@ -325,63 +287,60 @@ fun BankDashboardScreen(
                         }
                     }
                 }
-            }
 
             // ========================================================
             // 2. CRITICAL SUPPLY SHORTAGE ALERT (Conditional Box)
             // ========================================================
             if (criticalGroups.isNotEmpty()) {
-                item {
-                    BloodSyncCard(
+                BloodSyncCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onNavigateToInventory() },
+                    backgroundColor = appColors.redLight,
+                    borderColor = BloodRedPrimary.copy(alpha = 0.35f)
+                ) {
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onNavigateToInventory() },
-                        backgroundColor = BloodRedLight,
-                        borderColor = BloodRedPrimary.copy(alpha = 0.35f)
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(BloodRedPrimary),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(BloodRedPrimary),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Warning,
-                                    contentDescription = "Warning",
-                                    tint = MedicalWhite,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Critical Supply Shortage (${criticalGroups.size} Groups)",
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 13.sp,
-                                    color = BloodRedPrimary
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "Low reserves in ${criticalGroups.joinToString(", ")}. Tap to review stock.",
-                                    fontSize = 11.5.sp,
-                                    color = TextPrimaryDark,
-                                    lineHeight = 15.sp
-                                )
-                            }
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = null,
-                                tint = BloodRedPrimary,
-                                modifier = Modifier.size(18.dp)
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = "Warning",
+                                tint = MedicalWhite,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Critical Supply Shortage (${criticalGroups.size} Groups)",
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.sp,
+                                color = BloodRedPrimary
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Low reserves in ${criticalGroups.joinToString(", ")}. Tap to review stock.",
+                                fontSize = 11.5.sp,
+                                color = appColors.textPrimary,
+                                lineHeight = 15.sp
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = BloodRedPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }
@@ -389,80 +348,77 @@ fun BankDashboardScreen(
             // ========================================================
             // 3. BOX: 2x2 CORE METRICS (Simple Box Tiles)
             // ========================================================
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "PORTAL OVERVIEW",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = appColors.textMuted,
-                        letterSpacing = 0.5.sp
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "PORTAL OVERVIEW",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = appColors.textMuted,
+                    letterSpacing = 0.5.sp
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SimpleMetricBox(
+                        modifier = Modifier.weight(1f),
+                        title = "Active SOS",
+                        count = activeRequests.size,
+                        subtitle = if (activeRequests.isNotEmpty()) "Urgent alerts" else "Zero pending",
+                        icon = Icons.Default.Warning,
+                        accentColor = BloodRedPrimary,
+                        bgColor = appColors.redLight,
+                        onClick = onNavigateToRequests
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        SimpleMetricBox(
-                            modifier = Modifier.weight(1f),
-                            title = "Active SOS",
-                            count = activeRequests.size,
-                            subtitle = if (activeRequests.isNotEmpty()) "Urgent alerts" else "Zero pending",
-                            icon = Icons.Default.Warning,
-                            accentColor = BloodRedPrimary,
-                            bgColor = BloodRedLight,
-                            onClick = onNavigateToRequests
-                        )
+                    SimpleMetricBox(
+                        modifier = Modifier.weight(1f),
+                        title = "Blood Reserve",
+                        count = totalStockUnits,
+                        subtitle = "Units ready",
+                        icon = Icons.Default.Favorite,
+                        accentColor = StatusEligibleGreen,
+                        bgColor = appColors.greenLight,
+                        onClick = onNavigateToInventory
+                    )
+                }
 
-                        SimpleMetricBox(
-                            modifier = Modifier.weight(1f),
-                            title = "Blood Reserve",
-                            count = totalStockUnits,
-                            subtitle = "Units ready",
-                            icon = Icons.Default.Favorite,
-                            accentColor = StatusEligibleGreen,
-                            bgColor = StatusEligibleGreenLight,
-                            onClick = onNavigateToInventory
-                        )
-                    }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SimpleMetricBox(
+                        modifier = Modifier.weight(1f),
+                        title = "Appointments",
+                        count = appointments.size,
+                        subtitle = "Scheduled donors",
+                        icon = Icons.Default.DateRange,
+                        accentColor = StatusWarningAmber,
+                        bgColor = appColors.yellowLight,
+                        onClick = onNavigateToAppointments
+                    )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        SimpleMetricBox(
-                            modifier = Modifier.weight(1f),
-                            title = "Appointments",
-                            count = appointments.size,
-                            subtitle = "Scheduled donors",
-                            icon = Icons.Default.DateRange,
-                            accentColor = StatusWarningAmber,
-                            bgColor = StatusWarningAmberLight,
-                            onClick = onNavigateToAppointments
-                        )
-
-                        SimpleMetricBox(
-                            modifier = Modifier.weight(1f),
-                            title = "Donor Registry",
-                            count = donors.size,
-                            subtitle = "Verified pool",
-                            icon = Icons.Default.Person,
-                            accentColor = BloodRedPrimary,
-                            bgColor = BloodRedLight,
-                            onClick = null
-                        )
-                    }
+                    SimpleMetricBox(
+                        modifier = Modifier.weight(1f),
+                        title = "Donor Registry",
+                        count = donors.size,
+                        subtitle = "Verified pool",
+                        icon = Icons.Default.Person,
+                        accentColor = BloodRedPrimary,
+                        bgColor = appColors.redLight,
+                        onClick = null
+                    )
                 }
             }
 
             // ========================================================
             // 4. BOX: BLOOD GROUP STOCK SNAPSHOT (8 Groups Grid)
             // ========================================================
-            item {
-                BloodSyncCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    borderColor = appColors.border
-                ) {
+            BloodSyncCard(
+                modifier = Modifier.fillMaxWidth(),
+                borderColor = appColors.border
+            ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -535,147 +491,140 @@ fun BankDashboardScreen(
                         }
                     }
                 }
-            }
 
             // ========================================================
             // 5. BOX: QUICK COMMAND ACTIONS (2x2 Box Tiles)
             // ========================================================
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "QUICK COMMAND ACTIONS",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = appColors.textMuted,
-                        letterSpacing = 0.5.sp
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "QUICK COMMAND ACTIONS",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = appColors.textMuted,
+                    letterSpacing = 0.5.sp
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ActionTileBox(
+                        modifier = Modifier.weight(1f),
+                        title = "Emergency SOS",
+                        subtitle = "${activeRequests.size} Active Hospital Calls",
+                        icon = Icons.Default.Notifications,
+                        accentColor = BloodRedPrimary,
+                        onClick = onNavigateToRequests
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        ActionTileBox(
-                            modifier = Modifier.weight(1f),
-                            title = "Emergency SOS",
-                            subtitle = "${activeRequests.size} Active Hospital Calls",
-                            icon = Icons.Default.Notifications,
-                            accentColor = BloodRedPrimary,
-                            onClick = onNavigateToRequests
-                        )
+                    ActionTileBox(
+                        modifier = Modifier.weight(1f),
+                        title = "Inventory Units",
+                        subtitle = "Update Blood Stocks",
+                        icon = Icons.AutoMirrored.Filled.List,
+                        accentColor = StatusEligibleGreen,
+                        onClick = onNavigateToInventory
+                    )
+                }
 
-                        ActionTileBox(
-                            modifier = Modifier.weight(1f),
-                            title = "Inventory Units",
-                            subtitle = "Update Blood Stocks",
-                            icon = Icons.AutoMirrored.Filled.List,
-                            accentColor = StatusEligibleGreen,
-                            onClick = onNavigateToInventory
-                        )
-                    }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ActionTileBox(
+                        modifier = Modifier.weight(1f),
+                        title = "Donor Schedule",
+                        subtitle = "${appointments.size} Appointments",
+                        icon = Icons.Default.DateRange,
+                        accentColor = StatusWarningAmber,
+                        onClick = onNavigateToAppointments
+                    )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        ActionTileBox(
-                            modifier = Modifier.weight(1f),
-                            title = "Donor Schedule",
-                            subtitle = "${appointments.size} Appointments",
-                            icon = Icons.Default.DateRange,
-                            accentColor = StatusWarningAmber,
-                            onClick = onNavigateToAppointments
-                        )
-
-                        ActionTileBox(
-                            modifier = Modifier.weight(1f),
-                            title = "Clinical License",
-                            subtitle = if (effectiveLicense.isNotBlank()) "License: $effectiveLicense" else "Tap to Add License",
-                            icon = Icons.Default.Badge,
-                            accentColor = BloodRedPrimary,
-                            onClick = {
-                                editLicenseInput = effectiveLicense
-                                showEditLicenseDialog = true
-                            }
-                        )
-                    }
+                    ActionTileBox(
+                        modifier = Modifier.weight(1f),
+                        title = "Clinical License",
+                        subtitle = if (effectiveLicense.isNotBlank()) "License: $effectiveLicense" else "Tap to Add License",
+                        icon = Icons.Default.Badge,
+                        accentColor = BloodRedPrimary,
+                        onClick = {
+                            editLicenseInput = effectiveLicense
+                            showEditLicenseDialog = true
+                        }
+                    )
                 }
             }
 
             // ========================================================
             // 6. BOX: RECENT EMERGENCY REQUESTS
             // ========================================================
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "RECENT EMERGENCY SOS",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = appColors.textMuted,
+                    letterSpacing = 0.5.sp
+                )
+                if (activeRequests.isNotEmpty()) {
                     Text(
-                        text = "RECENT EMERGENCY SOS",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = appColors.textMuted,
-                        letterSpacing = 0.5.sp
+                        text = "View All (${activeRequests.size}) →",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = BloodRedPrimary,
+                        modifier = Modifier
+                            .clickable { onNavigateToRequests() }
+                            .padding(4.dp)
                     )
-                    if (activeRequests.isNotEmpty()) {
-                        Text(
-                            text = "View All (${activeRequests.size}) →",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = BloodRedPrimary,
-                            modifier = Modifier
-                                .clickable { onNavigateToRequests() }
-                                .padding(4.dp)
-                        )
-                    }
                 }
             }
 
             if (activeRequests.isEmpty()) {
-                item {
-                    BloodSyncCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        borderColor = appColors.border
+                BloodSyncCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    borderColor = appColors.border
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Row(
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(appColors.greenLight),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(StatusEligibleGreenLight),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = StatusEligibleGreen,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "All Clear - Zero Active Emergencies",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.5.sp,
-                                    color = appColors.textPrimary
-                                )
-                                Text(
-                                    text = "All inbound emergency requests have been dispatched or resolved.",
-                                    fontSize = 11.5.sp,
-                                    color = appColors.textSecondary
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = StatusEligibleGreen,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "All Clear - Zero Active Emergencies",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.5.sp,
+                                color = appColors.textPrimary
+                            )
+                            Text(
+                                text = "All inbound emergency requests have been dispatched or resolved.",
+                                fontSize = 11.5.sp,
+                                color = appColors.textSecondary
+                            )
                         }
                     }
                 }
             } else {
-                items(activeRequests.take(3), key = { it.id }) { req ->
+                activeRequests.take(3).forEach { req ->
                     BloodSyncCard(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -724,7 +673,7 @@ fun BankDashboardScreen(
 
                             StatusPillBadge(
                                 text = req.urgencyLevel.name,
-                                backgroundColor = if (req.urgencyLevel == UrgencyLevel.IMMEDIATE) BloodRedLight else StatusWarningAmberLight,
+                                backgroundColor = if (req.urgencyLevel == UrgencyLevel.IMMEDIATE) appColors.redLight else appColors.yellowLight,
                                 contentColor = if (req.urgencyLevel == UrgencyLevel.IMMEDIATE) BloodRedPrimary else StatusWarningAmber,
                                 showBeacon = req.urgencyLevel == UrgencyLevel.IMMEDIATE
                             )
@@ -824,8 +773,8 @@ private fun FacilityInfoMiniBox(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(8.dp),
-        color = WarmLightSurface,
-        border = BorderStroke(1.dp, SoftBorderPink)
+        color = appColors.surfaceVariant,
+        border = BorderStroke(1.dp, appColors.border)
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
@@ -951,8 +900,8 @@ private fun BloodGroupMiniBox(
     Surface(
         modifier = modifier.clickable { onClick() },
         shape = RoundedCornerShape(8.dp),
-        color = if (isCritical) BloodRedLight else WarmLightSurface,
-        border = BorderStroke(1.dp, if (isCritical) BloodRedPrimary.copy(alpha = 0.4f) else SoftBorderPink)
+        color = if (isCritical) appColors.redLight else appColors.surfaceVariant,
+        border = BorderStroke(1.dp, if (isCritical) BloodRedPrimary.copy(alpha = 0.4f) else appColors.border)
     ) {
         Column(
             modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
@@ -969,7 +918,7 @@ private fun BloodGroupMiniBox(
                 text = "$units U",
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (isCritical) BloodRedDark else appColors.textSecondary
+                color = if (isCritical) (if (appColors.isDark) Color(0xFFFF8A80) else BloodRedDark) else appColors.textSecondary
             )
         }
     }
@@ -1039,4 +988,28 @@ private fun ActionTileBox(
             }
         }
     }
+}
+
+/**
+ * Isolated pulsing beacon dot. Having its own Composable boundary
+ * prevents continuous root-level recomposition of the screen.
+ */
+@Composable
+private fun LiveBeaconDot() {
+    val infiniteTransition = rememberInfiniteTransition(label = "LiveBeaconTransition")
+    val alpha by infiniteTransition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "LiveBeaconAlpha"
+    )
+    Box(
+        modifier = Modifier
+            .size(8.dp)
+            .clip(CircleShape)
+            .background(StatusEligibleGreen.copy(alpha = alpha))
+    )
 }

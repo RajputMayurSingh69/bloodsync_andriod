@@ -180,11 +180,16 @@ fun AuthScreen(
                     FirebaseAuth.getInstance().signInWithCredential(credential)
                         .addOnCompleteListener { authTask ->
                             val firebaseUid = FirebaseAuth.getInstance().currentUser?.uid
+                            val isCollision = authTask.exception is com.google.firebase.auth.FirebaseAuthUserCollisionException
+                            val isExistingAuthUser = authTask.isSuccessful && authTask.result?.additionalUserInfo?.isNewUser == false
+                            val hasExistingAuth = isCollision || isExistingAuthUser
+
                             repository.verifyAndLoginGoogleDonor(
                                 displayName = displayName,
                                 email = email,
                                 firebaseUid = firebaseUid,
                                 isSignInMode = !isUserRegisterMode,
+                                hasExistingAuthAccount = hasExistingAuth,
                                 onSuccess = {
                                     isLoading = false
                                     onLoginSuccess()
@@ -196,12 +201,9 @@ fun AuthScreen(
                                     } catch (_: Exception) {}
                                     pendingGoogleEmail = email
                                     pendingGoogleName = displayName
-                                    if (isUserRegisterMode) {
-                                        showRegistrationRequiredDialog = true
-                                    } else {
-                                        errorMessage = "This Gmail is not registered. Please create an account and register first before signing in."
-                                        android.widget.Toast.makeText(context, "This Gmail is not registered. Please create an account and register first before signing in.", android.widget.Toast.LENGTH_LONG).show()
-                                    }
+                                    showRegistrationRequiredDialog = true
+                                    errorMessage = "This Gmail is not registered. Please create an account and register first before signing in."
+                                    android.widget.Toast.makeText(context, "This Gmail is not registered. Please create an account and register first before signing in.", android.widget.Toast.LENGTH_LONG).show()
                                 },
                                 onError = { err ->
                                     isLoading = false
@@ -216,6 +218,7 @@ fun AuthScreen(
                         email = email,
                         firebaseUid = null,
                         isSignInMode = !isUserRegisterMode,
+                        hasExistingAuthAccount = false,
                         onSuccess = {
                             isLoading = false
                             onLoginSuccess()
@@ -227,12 +230,9 @@ fun AuthScreen(
                             } catch (_: Exception) {}
                             pendingGoogleEmail = email
                             pendingGoogleName = displayName
-                            if (isUserRegisterMode) {
-                                showRegistrationRequiredDialog = true
-                            } else {
-                                errorMessage = "This Gmail is not registered. Please create an account and register first before signing in."
-                                android.widget.Toast.makeText(context, "This Gmail is not registered. Please create an account and register first before signing in.", android.widget.Toast.LENGTH_LONG).show()
-                            }
+                            showRegistrationRequiredDialog = true
+                            errorMessage = "This Gmail is not registered. Please create an account and register first before signing in."
+                            android.widget.Toast.makeText(context, "This Gmail is not registered. Please create an account and register first before signing in.", android.widget.Toast.LENGTH_LONG).show()
                         },
                         onError = { err ->
                             isLoading = false
@@ -986,6 +986,10 @@ fun AuthScreen(
                                         onFailure = { err ->
                                             isLoading = false
                                             errorMessage = err
+                                            if (err.contains("not registered", ignoreCase = true)) {
+                                                pendingGoogleEmail = cleanEmail
+                                                showRegistrationRequiredDialog = true
+                                            }
                                         }
                                     )
                                 } else {

@@ -8,6 +8,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -67,13 +69,15 @@ fun HomeScreen(
     val healthRecord by repository.healthRecord
     val eligibilityResult = remember(healthRecord) { healthRecord.calculateEligibility() }
     val unreadNotifs by repository.unreadNotificationCount
-    val activeEmergencies = repository.emergencyRequests.filter {
-        it.status == EmergencyStatus.BROADCASTING &&
-        !it.patientName.contains("Jane Doe", ignoreCase = true) &&
-        !it.hospitalName.contains("Metro General", ignoreCase = true) &&
-        !it.patientName.equals("any one", ignoreCase = true) &&
-        !it.hospitalName.equals("no one", ignoreCase = true) &&
-        !it.id.startsWith("emg_dummy")
+    val activeEmergencies = remember(repository.emergencyRequests) {
+        repository.emergencyRequests.filter {
+            it.status == EmergencyStatus.BROADCASTING &&
+            !it.patientName.contains("Jane Doe", ignoreCase = true) &&
+            !it.hospitalName.contains("Metro General", ignoreCase = true) &&
+            !it.patientName.equals("any one", ignoreCase = true) &&
+            !it.hospitalName.equals("no one", ignoreCase = true) &&
+            !it.id.startsWith("emg_dummy")
+        }
     }
     val donors = repository.donors
     val bloodBanks = repository.bloodBanks
@@ -98,80 +102,71 @@ fun HomeScreen(
             onSettingsClick = onNavigateToSettings
         )
 
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // ── 1. EMERGENCY SOS HERO CARD ──────────────────────────────
-            item {
-                if (activeEmergencies.isNotEmpty()) {
-                    val latestEmg = activeEmergencies.first()
-                    ActiveEmergencyHeroCard(
-                        emergency = latestEmg,
-                        onViewDetails = { onNavigateToLiveTracking(latestEmg.id) },
-                        onShareWhatsApp = { ShareHelper.shareEmergencySos(context, latestEmg) }
-                    )
-                } else {
-                    EmergencySosHeroCard(onRequestBloodClick = onNavigateToEmergency)
-                }
+            if (activeEmergencies.isNotEmpty()) {
+                val latestEmg = activeEmergencies.first()
+                ActiveEmergencyHeroCard(
+                    emergency = latestEmg,
+                    onViewDetails = { onNavigateToLiveTracking(latestEmg.id) },
+                    onShareWhatsApp = { ShareHelper.shareEmergencySos(context, latestEmg) }
+                )
+            } else {
+                EmergencySosHeroCard(onRequestBloodClick = onNavigateToEmergency)
             }
 
             // ── 2. QUICK ACTION GRID (2×2) ──────────────────────────────
-            item {
-                QuickActionGrid(
-                    donorCount = donors.size,
-                    bloodBankCount = bloodBanks.size,
-                    daysRemaining = eligibilityResult.daysRemaining,
-                    isEligible = eligibilityResult.status == EligibilityStatus.ELIGIBLE,
-                    strings = strings,
-                    context = context,
-                    appColors = appColors,
-                    onNavigateToDonors = onNavigateToDonors,
-                    onNavigateToAppointments = onNavigateToAppointments
-                )
-            }
+            QuickActionGrid(
+                donorCount = donors.size,
+                bloodBankCount = bloodBanks.size,
+                daysRemaining = eligibilityResult.daysRemaining,
+                isEligible = eligibilityResult.status == EligibilityStatus.ELIGIBLE,
+                strings = strings,
+                context = context,
+                appColors = appColors,
+                onNavigateToDonors = onNavigateToDonors,
+                onNavigateToAppointments = onNavigateToAppointments
+            )
 
             // ── 3. WHO SAFETY GAUGE ─────────────────────────────────────
-            item {
-                WhoSafetyGaugeCard(
-                    profile = profile,
-                    eligibilityStatus = eligibilityResult.status,
-                    daysRemaining = eligibilityResult.daysRemaining,
-                    onHealthClick = onNavigateToHealth,
-                    onDonationsClick = onNavigateToHistory
-                )
-            }
+            WhoSafetyGaugeCard(
+                profile = profile,
+                eligibilityStatus = eligibilityResult.status,
+                daysRemaining = eligibilityResult.daysRemaining,
+                onHealthClick = onNavigateToHealth,
+                onDonationsClick = onNavigateToHistory
+            )
 
             // ── 4. DONOR DIRECTORY BANNER ───────────────────────────────
-            item {
-                DirectoryBanner(
-                    badge = "ACTIVE DIRECTORY",
-                    title = "Voluntary Donors Online",
-                    subtitle = "Browse ${donors.size} registered donors filtered by blood group and city.",
-                    icon = Icons.Default.People,
-                    actionText = "Browse Donors →",
-                    accentColor = StatusEligibleGreen,
-                    bgColor = appColors.greenLight,
-                    onActionClick = onNavigateToDonors
-                )
-            }
+            DirectoryBanner(
+                badge = "ACTIVE DIRECTORY",
+                title = "Voluntary Donors Online",
+                subtitle = "Browse ${donors.size} registered donors filtered by blood group and city.",
+                icon = Icons.Default.People,
+                actionText = "Browse Donors →",
+                accentColor = StatusEligibleGreen,
+                bgColor = appColors.greenLight,
+                onActionClick = onNavigateToDonors
+            )
 
             // ── 5. BLOOD BANK BANNER ─────────────────────────────────────
-            item {
-                DirectoryBanner(
-                    badge = "24/7 BLOOD STOCK",
-                    title = "Certified Blood Banks",
-                    subtitle = "Verified regional hospital blood storage reserves ready for emergency dispatch.",
-                    icon = Icons.Default.LocalHospital,
-                    actionText = "View Centers →",
-                    accentColor = BloodRedPrimary,
-                    bgColor = appColors.redLight,
-                    onActionClick = onNavigateToAppointments
-                )
-            }
+            DirectoryBanner(
+                badge = "24/7 BLOOD STOCK",
+                title = "Certified Blood Banks",
+                subtitle = "Verified regional hospital blood storage reserves ready for emergency dispatch.",
+                icon = Icons.Default.LocalHospital,
+                actionText = "View Centers →",
+                accentColor = BloodRedPrimary,
+                bgColor = appColors.redLight,
+                onActionClick = onNavigateToAppointments
+            )
         }
     }
 }

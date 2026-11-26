@@ -1,23 +1,18 @@
 package com.bloodsync
 
-import android.Manifest
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.core.content.ContextCompat
 import com.bloodsync.data.emergency.EmergencyAlertManager
 import com.bloodsync.data.repository.BloodSyncRepository
 import com.bloodsync.data.repository.ThemeMode
@@ -27,12 +22,6 @@ import com.bloodsync.ui.theme.Bloodsync_androidTheme
 class MainActivity : ComponentActivity() {
 
     private var repository: BloodSyncRepository? = null
-
-    private val notificationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        android.util.Log.d("MainActivity", "POST_NOTIFICATIONS granted: $isGranted")
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,9 +42,6 @@ class MainActivity : ComponentActivity() {
 
         // Initialize Emergency Alert Manager
         EmergencyAlertManager.init(applicationContext)
-
-        // Request POST_NOTIFICATIONS runtime permission on Android 13+
-        requestNotificationPermissionIfNeeded()
 
         val repo = BloodSyncRepository(applicationContext)
         repository = repo
@@ -99,18 +85,6 @@ class MainActivity : ComponentActivity() {
         if (action == "ACTION_VIEW_EMERGENCY" || !requestId.isNullOrBlank()) {
             android.util.Log.i("MainActivity", "Handling inbound emergency deep-link intent for request: $requestId")
             EmergencyAlertManager.acknowledgeAndNavigate(applicationContext, requestId)
-        }
-    }
-
-    private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
         }
     }
 

@@ -1050,10 +1050,10 @@ class BloodSyncRepository(private val context: Context) {
         onSuccess: () -> Unit,
         onFailure: (String) -> Unit
     ) {
-        val auth = firebaseService.getFirebaseAuth()
+        val auth = firebaseService.getFirebaseAuth() ?: com.google.firebase.auth.FirebaseAuth.getInstance()
         if (auth != null) {
             try {
-                val cleanEmail = email.trim()
+                val cleanEmail = email.trim().lowercase()
                 val cleanPass = pass.trim()
                 if (cleanEmail.isBlank() || !ValidationHelper.isValidGmail(cleanEmail)) {
                     onFailure("Invalid email format! Only @gmail.com is allowed (e.g. name@gmail.com).")
@@ -1072,27 +1072,60 @@ class BloodSyncRepository(private val context: Context) {
                             return@addOnSuccessListener
                         }
                         val uid = user?.uid ?: ""
-                        _isUserLoggedIn.value = true
-                        prefs.edit().putBoolean("is_logged_in", true).apply()
-                        fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
-                        loadAppointmentsFromPrefs(uid)
-                        // Restore complete user profile from Firebase Cloud
-                        firebaseService.fetchUserProfile(uid) { cloudProfile ->
-                            if (cloudProfile != null) {
-                                _userProfile.value = cloudProfile
-                                saveProfileToPrefs()
-                            } else if (_userProfile.value.email.isBlank() || _userProfile.value.email != cleanEmail) {
-                                _userProfile.value = _userProfile.value.copy(
-                                    id = uid.ifBlank { _userProfile.value.id },
+
+                        // STRICT REQUIREMENT: Verify in Firebase Database (Firestore) that this donor is registered
+                        firebaseService.findRegisteredDonor(cleanEmail, uid) { cloudProfile ->
+                            val cachedDonorJson = prefs.getString("registered_donor_$cleanEmail", null)
+                                ?: fallbackPrefs.getString("registered_donor_$cleanEmail", null)
+                            val hasLocalRecord = !cachedDonorJson.isNullOrBlank() || _donors.any { it.email.trim().equals(cleanEmail, ignoreCase = true) }
+
+                            if (cloudProfile != null || hasLocalRecord) {
+                                // Verified in Firebase Database: Registered donor!
+                                val finalProfile = cloudProfile ?: (if (!cachedDonorJson.isNullOrBlank()) {
+                                    try {
+                                        val obj = JSONObject(cachedDonorJson)
+                                        UserProfile(
+                                            id = uid.ifBlank { obj.optString("id", UUID.randomUUID().toString()) },
+                                            name = obj.optString("name", "Donor"),
+                                            email = cleanEmail,
+                                            phone = obj.optString("phone", ""),
+                                            bloodGroup = obj.optString("bloodGroup", ""),
+                                            city = obj.optString("city", ""),
+                                            address = obj.optString("address", ""),
+                                            gender = obj.optString("gender", ""),
+                                            dob = obj.optString("dob", ""),
+                                            age = obj.optInt("age", 25),
+                                            role = obj.optString("role", "user"),
+                                            registeredAt = obj.optLong("registeredAt", System.currentTimeMillis())
+                                        )
+                                    } catch (_: Exception) { null }
+                                } else null) ?: UserProfile(
+                                    id = uid,
+                                    name = cleanEmail.substringBefore("@").replace(".", " "),
                                     email = cleanEmail,
-                                    name = _userProfile.value.name.ifBlank { cleanEmail.substringBefore("@").replace(".", " ") }
+                                    role = "user",
+                                    registeredAt = System.currentTimeMillis()
                                 )
+
+                                _userProfile.value = finalProfile
+                                _isUserLoggedIn.value = true
+                                prefs.edit().putBoolean("is_logged_in", true).apply()
+                                fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
                                 saveProfileToPrefs()
+                                loadAppointmentsFromPrefs(uid)
+                                attachCloudListeners()
+                                onSuccess()
+                            } else {
+                                // NOT in Firebase Database: New user / uncompleted donor registration!
+                                try {
+                                    auth.signOut()
+                                } catch (_: Exception) {}
+                                _isUserLoggedIn.value = false
+                                prefs.edit().putBoolean("is_logged_in", false).apply()
+                                fallbackPrefs.edit().putBoolean("is_logged_in", false).apply()
+                                onFailure("This Gmail is not registered. Please create an account and register first before signing in.")
                             }
-                            attachCloudListeners()
                         }
-                        attachCloudListeners()
-                        onSuccess()
                     }
                     .addOnFailureListener { e ->
                         Log.w("BloodSyncAuth", "Sign in failure: ${e.message}")
@@ -1233,14 +1266,15 @@ class BloodSyncRepository(private val context: Context) {
 
     /**
      * Verifies that the Google account belongs to a previously registered donor before logging in.
-     * If the user is new / has not completed registration details, they are BLOCKED from direct login,
-     * signed out, and onNotRegistered is invoked to display the registration popup dialog.
+     * If the account exists in Firebase Auth, Firestore database, or local cache, the user is logged in directly.
+     * Only if the Gmail is completely new (unregistered) is onNotRegistered invoked to display the registration popup dialog.
      */
     fun verifyAndLoginGoogleDonor(
         displayName: String,
         email: String,
         firebaseUid: String?,
         isSignInMode: Boolean = false,
+        hasExistingAuthAccount: Boolean = false,
         onSuccess: (UserProfile) -> Unit,
         onNotRegistered: () -> Unit,
         onError: (String) -> Unit
@@ -1249,11 +1283,7 @@ class BloodSyncRepository(private val context: Context) {
 
         // 1. Check current in-memory profile
         val currentProfile = _userProfile.value
-        if (currentProfile.email.trim().equals(cleanEmail, ignoreCase = true) &&
-            currentProfile.bloodGroup.isNotBlank() &&
-            currentProfile.phone.isNotBlank() &&
-            currentProfile.name != "Google Donor"
-        ) {
+        if (currentProfile.email.trim().equals(cleanEmail, ignoreCase = true) && cleanEmail.isNotBlank()) {
             val updated = if (!firebaseUid.isNullOrBlank()) currentProfile.copy(id = firebaseUid) else currentProfile
             _userProfile.value = updated
             _isUserLoggedIn.value = true
@@ -1271,53 +1301,57 @@ class BloodSyncRepository(private val context: Context) {
             ?: fallbackPrefs.getString("registered_donor_$cleanEmail", null)
             ?: (prefs.getString("last_known_donor_profile", null)?.takeIf {
                 try {
-                    val j = JSONObject(it)
-                    j.optString("email").trim().equals(cleanEmail, ignoreCase = true)
+                    JSONObject(it).optString("email").trim().equals(cleanEmail, ignoreCase = true)
                 } catch (_: Exception) { false }
             })
             ?: (fallbackPrefs.getString("last_known_donor_profile", null)?.takeIf {
                 try {
-                    val j = JSONObject(it)
-                    j.optString("email").trim().equals(cleanEmail, ignoreCase = true)
+                    JSONObject(it).optString("email").trim().equals(cleanEmail, ignoreCase = true)
+                } catch (_: Exception) { false }
+            })
+            ?: (prefs.getString("user_profile_json", null)?.takeIf {
+                try {
+                    JSONObject(it).optString("email").trim().equals(cleanEmail, ignoreCase = true)
+                } catch (_: Exception) { false }
+            })
+            ?: (fallbackPrefs.getString("user_profile_json", null)?.takeIf {
+                try {
+                    JSONObject(it).optString("email").trim().equals(cleanEmail, ignoreCase = true)
                 } catch (_: Exception) { false }
             })
 
         if (!cachedDonorJson.isNullOrBlank()) {
             try {
                 val obj = JSONObject(cachedDonorJson)
-                val bg = obj.optString("bloodGroup", "")
-                val ph = obj.optString("phone", "")
-                if (bg.isNotBlank() && ph.isNotBlank()) {
-                    val cachedProfile = UserProfile(
-                        id = if (!firebaseUid.isNullOrBlank()) firebaseUid else obj.optString("id", UUID.randomUUID().toString()),
-                        name = if (displayName.isNotBlank() && displayName != "Google User") displayName else obj.optString("name", "Donor"),
-                        email = cleanEmail,
-                        phone = ph,
-                        bloodGroup = bg,
-                        city = obj.optString("city", ""),
-                        address = obj.optString("address", ""),
-                        gender = obj.optString("gender", ""),
-                        dob = obj.optString("dob", ""),
-                        age = obj.optInt("age", 25),
-                        totalDonations = obj.optInt("totalDonations", 0),
-                        livesSaved = obj.optInt("livesSaved", 0),
-                        isAvailableDonor = obj.optBoolean("isAvailableDonor", true),
-                        isNotificationEnabled = obj.optBoolean("isNotificationEnabled", true),
-                        isEmergencyVolunteer = obj.optBoolean("isEmergencyVolunteer", true),
-                        role = "user",
-                        registeredAt = obj.optLong("registeredAt", System.currentTimeMillis())
-                    )
-                    _userProfile.value = cachedProfile
-                    _isUserLoggedIn.value = true
-                    prefs.edit().putBoolean("is_logged_in", true).apply()
-                    fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
-                    saveProfileToPrefs()
-                    loadAppointmentsFromPrefs(cachedProfile.id)
-                    firebaseService.saveUserProfile(cachedProfile)
-                    attachCloudListeners()
-                    onSuccess(cachedProfile)
-                    return
-                }
+                val cachedProfile = UserProfile(
+                    id = if (!firebaseUid.isNullOrBlank()) firebaseUid else obj.optString("id", UUID.randomUUID().toString()),
+                    name = if (displayName.isNotBlank() && displayName != "Google User") displayName else obj.optString("name", "Donor"),
+                    email = cleanEmail,
+                    phone = obj.optString("phone", ""),
+                    bloodGroup = obj.optString("bloodGroup", ""),
+                    city = obj.optString("city", ""),
+                    address = obj.optString("address", ""),
+                    gender = obj.optString("gender", ""),
+                    dob = obj.optString("dob", ""),
+                    age = obj.optInt("age", 25),
+                    totalDonations = obj.optInt("totalDonations", 0),
+                    livesSaved = obj.optInt("livesSaved", 0),
+                    isAvailableDonor = obj.optBoolean("isAvailableDonor", true),
+                    isNotificationEnabled = obj.optBoolean("isNotificationEnabled", true),
+                    isEmergencyVolunteer = obj.optBoolean("isEmergencyVolunteer", true),
+                    role = obj.optString("role", "user"),
+                    registeredAt = obj.optLong("registeredAt", System.currentTimeMillis())
+                )
+                _userProfile.value = cachedProfile
+                _isUserLoggedIn.value = true
+                prefs.edit().putBoolean("is_logged_in", true).apply()
+                fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
+                saveProfileToPrefs()
+                loadAppointmentsFromPrefs(cachedProfile.id)
+                firebaseService.saveUserProfile(cachedProfile)
+                attachCloudListeners()
+                onSuccess(cachedProfile)
+                return
             } catch (e: Exception) {
                 Log.w("BloodSyncRepository", "Notice reading cached donor profile: ${e.message}")
             }
@@ -1325,9 +1359,7 @@ class BloodSyncRepository(private val context: Context) {
 
         // 3. Check local donors directory
         val localDonor = _donors.firstOrNull {
-            it.email.trim().equals(cleanEmail, ignoreCase = true) &&
-                    it.bloodGroup.isNotBlank() &&
-                    it.phone.isNotBlank()
+            it.email.trim().equals(cleanEmail, ignoreCase = true)
         }
         if (localDonor != null) {
             val updated = if (!firebaseUid.isNullOrBlank()) localDonor.copy(id = firebaseUid) else localDonor
@@ -1342,21 +1374,30 @@ class BloodSyncRepository(private val context: Context) {
             return
         }
 
-        // 4. Search Firebase Firestore Cloud for registered donor record
+        // 4. Search Firebase Firestore Cloud database & Firebase Auth for registered donor record
         firebaseService.findRegisteredDonor(cleanEmail, firebaseUid) { cloudProfile ->
-            if (cloudProfile != null) {
-                // Verified in Firebase Firestore: this is an EXISTING REGISTERED DONOR!
-                val finalProfile = if (!firebaseUid.isNullOrBlank()) cloudProfile.copy(id = firebaseUid) else cloudProfile
+            if (cloudProfile != null || hasExistingAuthAccount) {
+                // Verified in Firebase Cloud or Firebase Auth: this is an EXISTING REGISTERED DONOR / USER!
+                val base = cloudProfile ?: UserProfile(
+                    id = firebaseUid ?: ("usr_" + cleanEmail.hashCode()),
+                    name = if (displayName.isNotBlank() && displayName != "Google User") displayName else cleanEmail.substringBefore("@").replace(".", " "),
+                    email = cleanEmail,
+                    role = "user",
+                    registeredAt = System.currentTimeMillis()
+                )
+                val finalProfile = if (!firebaseUid.isNullOrBlank()) base.copy(id = firebaseUid) else base
                 _userProfile.value = finalProfile
                 _isUserLoggedIn.value = true
                 prefs.edit().putBoolean("is_logged_in", true).apply()
                 fallbackPrefs.edit().putBoolean("is_logged_in", true).apply()
                 saveProfileToPrefs()
                 loadAppointmentsFromPrefs(finalProfile.id)
+                firebaseService.saveUserProfile(finalProfile)
                 attachCloudListeners()
                 onSuccess(finalProfile)
             } else {
-                // NOT in Firebase Firestore: this is a NEW GMAIL / UNREGISTERED USER!
+                // NOT in Firebase Firestore, NOT in Firebase Auth, NOT in local cache:
+                // This is a NEW GMAIL / UNREGISTERED USER!
                 // Strictly block entry, sign out temporary auth session, and notify user
                 try {
                     firebaseService.getFirebaseAuth()?.signOut()
@@ -1702,7 +1743,7 @@ class BloodSyncRepository(private val context: Context) {
     fun logoutUser() {
         val currentP = _userProfile.value
         val cleanEmail = currentP.email.trim().lowercase()
-        if (cleanEmail.isNotBlank() && currentP.bloodGroup.isNotBlank() && currentP.phone.isNotBlank()) {
+        if (cleanEmail.isNotBlank()) {
             val profileJson = prefs.getString("user_profile_json", null) ?: fallbackPrefs.getString("user_profile_json", null)
             if (profileJson != null) {
                 prefs.edit()
@@ -1855,7 +1896,7 @@ class BloodSyncRepository(private val context: Context) {
         }
 
         val cleanEmail = p.email.trim().lowercase()
-        if (cleanEmail.isNotBlank() && p.bloodGroup.isNotBlank() && p.phone.isNotBlank()) {
+        if (cleanEmail.isNotBlank()) {
             prefs.edit()
                 .putString("registered_donor_$cleanEmail", obj.toString())
                 .putString("last_known_donor_profile", obj.toString())
