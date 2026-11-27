@@ -1081,68 +1081,70 @@ fun AuthScreen(
                             }
                         }
 
-                        // STRICT REQUIREMENT: "Continue with Google" ONLY IN USER PORTAL
-                        Spacer(modifier = Modifier.height(16.dp))
+                        if (!isUserRegisterMode) {
+                            // STRICT REQUIREMENT: "Continue with Google" ONLY ON USER SIGN IN SCREEN
+                            Spacer(modifier = Modifier.height(16.dp))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            HorizontalDivider(modifier = Modifier.weight(1f), color = appColors.divider)
-                            Text(text = "  OR  ", fontSize = 11.sp, color = appColors.textMuted, fontWeight = FontWeight.Bold)
-                            HorizontalDivider(modifier = Modifier.weight(1f), color = appColors.divider)
-                        }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                HorizontalDivider(modifier = Modifier.weight(1f), color = appColors.divider)
+                                Text(text = "  OR  ", fontSize = 11.sp, color = appColors.textMuted, fontWeight = FontWeight.Bold)
+                                HorizontalDivider(modifier = Modifier.weight(1f), color = appColors.divider)
+                            }
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
 
-                        Surface(
-                            onClick = {
-                                errorMessage = null
-                                if (googleSignInClient != null) {
-                                    try {
-                                        googleSignInClient.signOut().addOnCompleteListener {
+                            Surface(
+                                onClick = {
+                                    errorMessage = null
+                                    if (googleSignInClient != null) {
+                                        try {
+                                            googleSignInClient.signOut().addOnCompleteListener {
+                                                try {
+                                                    googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                                                } catch (e: Exception) {
+                                                    errorMessage = "Google Play Services error: ${e.localizedMessage ?: "Unavailable"}"
+                                                }
+                                            }
+                                        } catch (e: Exception) {
                                             try {
                                                 googleSignInLauncher.launch(googleSignInClient.signInIntent)
-                                            } catch (e: Exception) {
-                                                errorMessage = "Google Play Services error: ${e.localizedMessage ?: "Unavailable"}"
+                                            } catch (e2: Exception) {
+                                                errorMessage = "Google Play Services error: ${e2.localizedMessage ?: "Unavailable"}"
                                             }
                                         }
-                                    } catch (e: Exception) {
-                                        try {
-                                            googleSignInLauncher.launch(googleSignInClient.signInIntent)
-                                        } catch (e2: Exception) {
-                                            errorMessage = "Google Play Services error: ${e2.localizedMessage ?: "Unavailable"}"
-                                        }
+                                    } else {
+                                        errorMessage = "Google Sign-In is unavailable on this device."
                                     }
-                                } else {
-                                    errorMessage = "Google Sign-In is unavailable on this device."
-                                }
-                            },
-                            shape = RoundedCornerShape(50.dp),
-                            color = if (appColors.isDark) appColors.surfaceVariant else Color.White,
-                            border = BorderStroke(1.dp, appColors.border),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
+                                },
+                                shape = RoundedCornerShape(50.dp),
+                                color = if (appColors.isDark) appColors.surfaceVariant else Color.White,
+                                border = BorderStroke(1.dp, appColors.border),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp)
                             ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_google_logo),
-                                    contentDescription = "Google",
-                                    tint = Color.Unspecified,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = "Continue with Google",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = appColors.textPrimary
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_google_logo),
+                                        contentDescription = "Google",
+                                        tint = Color.Unspecified,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = "Continue with Google",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = appColors.textPrimary
+                                    )
+                                }
                             }
                         }
 

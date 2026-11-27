@@ -193,7 +193,7 @@ fun BankRequestsScreen(
                                 modifier = Modifier
                                     .size(36.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(if (isRefreshing) BloodRedPrimary else StatusEligibleGreenLight),
+                                    .background(if (isRefreshing) BloodRedPrimary else appColors.greenLight),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -340,7 +340,7 @@ fun BankRequestsScreen(
                         borderColor = when {
                             isTargetHighlighted -> BloodRedPrimary.copy(alpha = pulseAlpha)
                             isImmediate && !isFulfilled -> BloodRedPrimary.copy(alpha = 0.5f)
-                            else -> SoftBorderPink
+                            else -> appColors.border
                         }
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -417,9 +417,9 @@ fun BankRequestsScreen(
                                     .fillMaxWidth()
                                     .background(
                                         when {
-                                            isTargetHighlighted -> BloodRedLight.copy(alpha = 0.5f)
-                                            isImmediate && !isFulfilled -> BloodRedLight.copy(alpha = 0.3f)
-                                            else -> WarmLightSurface
+                                            isTargetHighlighted -> appColors.redLight
+                                            isImmediate && !isFulfilled -> appColors.primarySoftTint
+                                            else -> appColors.surfaceVariant
                                         }
                                     )
                                     .padding(16.dp)
@@ -478,14 +478,14 @@ fun BankRequestsScreen(
 
                                     StatusPillBadge(
                                         text = if (isFulfilled) "FULFILLED" else request.urgencyLevel.name,
-                                        backgroundColor = if (isFulfilled) StatusEligibleGreenLight else if (isImmediate) BloodRedLight else StatusWarningAmberLight,
-                                        contentColor = if (isFulfilled) StatusEligibleGreen else if (isImmediate) BloodRedPrimary else StatusWarningAmber,
+                                        backgroundColor = if (isFulfilled) appColors.greenLight else if (isImmediate) appColors.redLight else appColors.yellowLight,
+                                        contentColor = if (isFulfilled) appColors.successGreen else if (isImmediate) BloodRedPrimary else appColors.warningAmber,
                                         showBeacon = isImmediate && !isFulfilled
                                     )
                                 }
                             }
 
-                            HorizontalDivider(color = SoftBorderPink, thickness = 0.5.dp)
+                            HorizontalDivider(color = appColors.divider, thickness = 0.5.dp)
 
                             // Hospital & Contact Details
                             Column(
@@ -502,7 +502,7 @@ fun BankRequestsScreen(
                                         modifier = Modifier
                                             .size(38.dp)
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(BloodRedLight),
+                                            .background(appColors.redLight),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -532,8 +532,8 @@ fun BankRequestsScreen(
                                 if (request.contactPhone.isNotBlank()) {
                                     Surface(
                                         shape = RoundedCornerShape(14.dp),
-                                        color = WarmLightSurface,
-                                        border = BorderStroke(1.dp, SoftBorderPink),
+                                        color = appColors.surfaceVariant,
+                                        border = BorderStroke(1.dp, appColors.border),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Row(
@@ -589,8 +589,8 @@ fun BankRequestsScreen(
                                 if (request.additionalNotes.isNotBlank()) {
                                     Surface(
                                         shape = RoundedCornerShape(12.dp),
-                                        color = StatusWarningAmberLight.copy(alpha = 0.5f),
-                                        border = BorderStroke(1.dp, StatusWarningAmber.copy(alpha = 0.25f))
+                                        color = if (appColors.isDark) appColors.yellowLight else StatusWarningAmberLight.copy(alpha = 0.5f),
+                                        border = BorderStroke(1.dp, appColors.warningAmber.copy(alpha = 0.25f))
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(12.dp),
@@ -600,7 +600,7 @@ fun BankRequestsScreen(
                                             Icon(
                                                 imageVector = Icons.Default.Info,
                                                 contentDescription = null,
-                                                tint = StatusWarningAmber,
+                                                tint = appColors.warningAmber,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Text(
@@ -618,7 +618,7 @@ fun BankRequestsScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(WarmLightSurface)
+                                    .background(appColors.surfaceVariant)
                                     .padding(horizontal = 16.dp, vertical = 10.dp)
                             ) {
                                 Row(
