@@ -300,10 +300,11 @@ class BloodSyncRepository(private val context: Context) {
 
         // Listen to verified donors directory
         firebaseService.listenToDonors { realDonors ->
-            if (realDonors.isNotEmpty()) {
-                _donors.clear()
-                _donors.addAll(realDonors)
+            val validDonors = realDonors.filter {
+                it.isAvailableDonor && it.role != "blood_bank" && it.bloodGroup.isNotBlank()
             }
+            _donors.clear()
+            _donors.addAll(validDonors)
         }
 
         // Listen to user's booked appointments from cloud
@@ -433,8 +434,9 @@ class BloodSyncRepository(private val context: Context) {
                 }
             }
 
-            // Sync FCM Token for logged-in user
-            firebaseService.fetchAndSyncFcmToken(currentUid)
+            // Sync FCM Token for logged-in user (only update /donors if user is an active donor)
+            val syncDonorCollection = _userProfile.value.role != "blood_bank" && _userProfile.value.isAvailableDonor
+            firebaseService.fetchAndSyncFcmToken(currentUid, syncDonorCollection = syncDonorCollection)
         }
     }
 
@@ -1580,11 +1582,15 @@ class BloodSyncRepository(private val context: Context) {
                         val uid = user?.uid ?: ""
                         // Fetch or set blood bank profile locally
                         loginBloodBankInstitution(email = cleanEmail, bankName = null)
+                        if (uid.isNotBlank()) {
+                            firebaseService.removeFromPublicDonorsDirectory(uid)
+                        }
                         firebaseService.fetchUserProfile(uid) { cloudProfile ->
                             if (cloudProfile != null) {
                                 val mergedLic = cloudProfile.licenseNumber.ifBlank { getEffectiveLicenseNumber() }
                                 _userProfile.value = cloudProfile.copy(
                                     role = "blood_bank",
+                                    isAvailableDonor = false,
                                     licenseNumber = mergedLic
                                 )
                                 saveProfileToPrefs()

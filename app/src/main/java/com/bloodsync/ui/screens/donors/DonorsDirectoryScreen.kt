@@ -46,6 +46,9 @@ fun DonorsDirectoryScreen(
 ) {
     val strings = com.bloodsync.util.LocalAppStrings.current
     val donors = repository.donors
+    val validDonors = remember(donors) {
+        donors.filter { it.isAvailableDonor && it.role != "blood_bank" && it.bloodGroup.isNotBlank() }
+    }
     val unreadNotifs by repository.unreadNotificationCount
 
     var selectedGroup by remember { mutableStateOf("All") }
@@ -53,8 +56,8 @@ fun DonorsDirectoryScreen(
     var matchCompatibleOnly by remember { mutableStateOf(true) }
     val appColors = BloodSyncTheme.colors
 
-    val filteredDonors = remember(donors, selectedGroup, searchQuery, matchCompatibleOnly) {
-        donors.filter { donor ->
+    val filteredDonors = remember(validDonors, selectedGroup, searchQuery, matchCompatibleOnly) {
+        validDonors.filter { donor ->
             val matchesGroup = when {
                 selectedGroup == "All" -> true
                 matchCompatibleOnly -> BloodCompatibilityHelper.isDonorCompatible(donor.bloodGroup, selectedGroup)
@@ -73,7 +76,7 @@ fun DonorsDirectoryScreen(
         topBar = {
             BloodSyncTopBar(
                 title = strings.donorsDirectoryTitle,
-                subtitle = "${donors.size} ${strings.availableNow}",
+                subtitle = "${validDonors.size} ${strings.availableNow}",
                 showBackButton = true,
                 onBackClick = onBackClick,
                 unreadCount = unreadNotifs,

@@ -177,7 +177,7 @@ class BloodSyncFirebaseMessagingService : FirebaseMessagingService() {
         val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
         if (!currentUserId.isNullOrBlank()) {
             val db = FirebaseFirestore.getInstance()
-            val tokenData = hashMapOf(
+            val tokenData = hashMapOf<String, Any>(
                 "fcmToken" to token,
                 "fcmTokenUpdatedAt" to FieldValue.serverTimestamp()
             )
@@ -192,15 +192,29 @@ class BloodSyncFirebaseMessagingService : FirebaseMessagingService() {
                     Log.w(tag, "Failed to sync FCM token to users: ${e.message}")
                 }
 
-            // Update donors/{userId}
-            db.collection("donors").document(currentUserId)
-                .set(tokenData, SetOptions.merge())
-                .addOnSuccessListener {
-                    Log.d(tag, "FCM token synced to donors/$currentUserId")
-                }
-                .addOnFailureListener { e ->
-                    Log.w(tag, "Failed to sync FCM token to donors: ${e.message}")
-                }
+            val prefs = applicationContext.getSharedPreferences("bloodsync_prefs", Context.MODE_PRIVATE)
+            val profileJson = prefs.getString("user_profile_json", null)
+            var isEligibleDonorDoc = false
+            if (!profileJson.isNullOrBlank()) {
+                try {
+                    val obj = JSONObject(profileJson)
+                    val role = obj.optString("role", "user")
+                    val isAvailableDonor = obj.optBoolean("isAvailableDonor", true)
+                    isEligibleDonorDoc = role != "blood_bank" && isAvailableDonor
+                } catch (_: Exception) {}
+            }
+
+            // Only update an existing donors/{userId} doc for actual available donors (never create a stub doc)
+            if (isEligibleDonorDoc) {
+                db.collection("donors").document(currentUserId)
+                    .update(tokenData)
+                    .addOnSuccessListener {
+                        Log.d(tag, "FCM token synced to donors/$currentUserId")
+                    }
+                    .addOnFailureListener { e ->
+                        Log.d(tag, "Skipped FCM token sync to donors/$currentUserId: ${e.message}")
+                    }
+            }
         }
     }
 }

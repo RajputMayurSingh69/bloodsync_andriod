@@ -403,10 +403,10 @@ class FirebaseSyncService(private val context: Context) {
                         return@addSnapshotListener
                     }
                     if (snapshot != null) {
-                        val list = snapshot.documents.mapNotNull { doc -> parseUserProfileDoc(doc) }
-                        if (list.isNotEmpty()) {
-                            onUpdate(list)
-                        }
+                        val list = snapshot.documents
+                            .mapNotNull { doc -> parseUserProfileDoc(doc) }
+                            .filter { it.isAvailableDonor && it.role != "blood_bank" && it.bloodGroup.isNotBlank() }
+                        onUpdate(list)
                     }
                 }
         } catch (e: Exception) {
@@ -1172,8 +1172,10 @@ class FirebaseSyncService(private val context: Context) {
 
     /**
      * Fetch the current device FCM token and sync to Cloud Firestore for the logged-in user.
+     * Only updates an existing /donors/{uid} document when [syncDonorCollection] is true,
+     * preventing stub donor documents from being created for blood banks or non-donors.
      */
-    fun fetchAndSyncFcmToken(userId: String? = null) {
+    fun fetchAndSyncFcmToken(userId: String? = null, syncDonorCollection: Boolean = false) {
         val uid = if (!userId.isNullOrBlank()) userId else (auth?.currentUser?.uid ?: return)
         if (uid.isBlank()) return
 
@@ -1182,12 +1184,17 @@ class FirebaseSyncService(private val context: Context) {
                 .addOnSuccessListener { token ->
                     if (!token.isNullOrBlank()) {
                         Log.d(tag, "Fetched active FCM token: $token, syncing to Firestore for user: $uid")
-                        val tokenData = hashMapOf(
+                        val tokenData = hashMapOf<String, Any>(
                             "fcmToken" to token,
                             "fcmTokenUpdatedAt" to FieldValue.serverTimestamp()
                         )
                         firestore?.collection("users")?.document(uid)?.set(tokenData, SetOptions.merge())
-                        firestore?.collection("donors")?.document(uid)?.set(tokenData, SetOptions.merge())
+                        if (syncDonorCollection) {
+                            firestore?.collection("donors")?.document(uid)?.update(tokenData)
+                                ?.addOnFailureListener { e ->
+                                    Log.d(tag, "Skipped donor token update for $uid: ${e.message}")
+                                }
+                        }
                     }
                 }
                 .addOnFailureListener { e ->
@@ -1196,6 +1203,17 @@ class FirebaseSyncService(private val context: Context) {
         } catch (e: Exception) {
             Log.w(tag, "FCM messaging not available or initialized: ${e.message}")
         }
+    }
+
+    /**
+     * Removes any stale or accidental entry from the public /donors directory for [userId].
+     */
+    fun removeFromPublicDonorsDirectory(userId: String) {
+        if (userId.isBlank()) return
+        firestore?.collection("donors")?.document(userId)?.delete()
+            ?.addOnFailureListener { e ->
+                Log.d(tag, "No public donor doc to remove for $userId: ${e.message}")
+            }
     }
 
     /**

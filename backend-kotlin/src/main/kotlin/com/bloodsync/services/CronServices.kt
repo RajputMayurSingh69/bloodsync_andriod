@@ -44,6 +44,7 @@ object CooldownCronService {
                     try {
                         val user = doc.data ?: continue
                         val userId = doc.id
+                        if (user["role"] == "blood_bank") continue
 
                         var donationTime: Long? = null
                         val tsField = user["lastDonationTimestamp"]
